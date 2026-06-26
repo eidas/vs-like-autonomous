@@ -1,0 +1,14 @@
+{
+  "name": "vs-like-autonomous",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "test:sim": "npm run test -w @game/sim-core"
+  }
+}
