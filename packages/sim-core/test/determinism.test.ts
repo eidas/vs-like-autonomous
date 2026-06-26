@@ -1,0 +1,72 @@
+import { describe, it, expect } from 'vitest';
+import { Simulation, runSimulation } from '../src/sim.js';
+import { hashTelemetry } from '../src/hash.js';
+import type { SimContent, FrameInput } from '../src/types.js';
+
+const CONTENT: SimContent = {
+  weapon: { id: 'wand', damage: 1, cooldownTicks: 60, bulletSpeed: 8, bulletRadius: 0.3 },
+  enemyDefs: [{ id: 'goblin', hp: 3, speed: 1.6, contactDamage: 0.5 }],
+  waveRules: [{ id: 'wave1', enemyId: 'goblin', spawnIntervalTicks: 18 }],
+};
+
+const SHORT_CFG = { maxDurationSec: 30 };
+const ZERO_INPUT: FrameInput = { moveX: 0, moveY: 0 };
+
+function run(seed: number, inputs: FrameInput[] = [], config = SHORT_CFG) {
+  return runSimulation(seed, CONTENT, inputs, config);
+}
+
+describe('sim-core determinism (M1)', () => {
+  it('same seed -> identical telemetry hash', () => {
+    const a = hashTelemetry(run(12345));
+    const b = hashTelemetry(run(12345));
+    expect(a).toBe(b);
+  });
+
+  it('same seed -> deeply identical telemetry object', () => {
+    const a = run(777);
+    const b = run(777);
+    expect(b).toEqual(a);
+  });
+
+  it('different seeds -> hashes diverge', () => {
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+    const hashes = new Set(seeds.map(s => hashTelemetry(run(s))));
+    expect(hashes.size).toBeGreaterThan(1);
+  });
+
+  it('CRN precondition: a fixed seed set reproduces per-seed', () => {
+    const seeds = [10, 20, 30];
+    const run1 = seeds.map(s => hashTelemetry(run(s)));
+    const run2 = seeds.map(s => hashTelemetry(run(s)));
+    expect(run2).toEqual(run1);
+  });
+
+  it('determinism holds under custom config', () => {
+    const cfg = { maxDurationSec: 60 };
+    const a = hashTelemetry(run(99, [], cfg));
+    const b = hashTelemetry(run(99, [], cfg));
+    expect(a).toBe(b);
+  });
+
+  it('same seed + same input sequence -> identical traceChecksum', () => {
+    const inputs: FrameInput[] = Array.from({ length: 300 }, (_, i) => ({
+      moveX: i % 60 < 30 ? 1 : -1,
+      moveY: 0,
+    }));
+    const a = run(42, inputs);
+    const b = run(42, inputs);
+    expect(a.traceChecksum).toBe(b.traceChecksum);
+    expect(a.rngFinalState).toBe(b.rngFinalState);
+  });
+
+  it('Simulation.step + snapshot matches runSimulation telemetry', () => {
+    const seed = 55;
+    const tele = run(seed);
+    const sim = new Simulation({ seed, content: CONTENT, config: SHORT_CFG });
+    while (!sim.isEnded()) sim.step(ZERO_INPUT);
+    const t2 = sim.telemetry();
+    expect(t2.traceChecksum).toBe(tele.traceChecksum);
+    expect(t2.kills).toBe(tele.kills);
+  });
+});
