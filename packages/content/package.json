@@ -6,7 +6,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@game/sim-core": "*"
+    "@game/sim-core": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.4.0"
