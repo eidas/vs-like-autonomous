@@ -3,15 +3,15 @@
 set -e
 
 echo "=== [gate] typecheck sim-core ==="
-npm run -w @game/sim-core typecheck
+pnpm -F @game/sim-core typecheck
 
 echo "=== [gate] typecheck renderer ==="
-npm run -w @game/renderer typecheck
+pnpm -F @game/renderer typecheck
 
 echo "=== [gate] build renderer ==="
-npm run -w @game/renderer build
+pnpm -F @game/renderer build
 
 echo "=== [gate] determinism + smoke tests ==="
-npm run -w @game/sim-core test
+pnpm -F @game/sim-core test
 
 echo "=== [gate] ALL PASSED ==="

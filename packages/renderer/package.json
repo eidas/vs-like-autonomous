@@ -8,8 +8,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@game/content": "*",
-    "@game/sim-core": "*",
+    "@game/content": "workspace:*",
+    "@game/sim-core": "workspace:*",
     "pixi.js": "^8.0.0"
   },
   "devDependencies": {
