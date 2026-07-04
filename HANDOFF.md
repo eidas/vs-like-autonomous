@@ -99,8 +99,8 @@
 | **M0** | 決定論的 sim-core 骨格 ＋ 決定論テスト | **完了・検証済み** |
 | **M1** | 最小プレイ可能データ（武器1・敵・湧き）＋ renderer ＋ ビルド/起動ゲート | **完了・敵対的検証済み（2026-07-04、詳細 §3.4）** |
 | **M2** | ヘッドレスハーネス ＋ Tier 1 ボット ＋ テレメトリ ＋ ランバッテリー | **完了・敵対的検証済み（2026-07-04、詳細 §3.5）** |
-| M3 | 客観メトリクス ＋ ルーブリック ＋ スコア履歴 ＋ ロールバック | **未着手（← 次はここ）** |
-| M4 | コンテンツ拡充 ＋ 支配検出 | 未着手 |
+| **M3** | 客観メトリクス ＋ ルーブリック ＋ スコア履歴 ＋ ロールバック | **完了・敵対的検証済み（2026-07-04、詳細 §3.6）** |
+| M4 | コンテンツ拡充 ＋ 支配検出 | **未着手（← 次はここ）** |
 | M5 | 多様性スコア ＋ 難易度適合 | 未着手 |
 | M6 | 自動バランス実験ループ（CRN・採用/破棄・逐次検定） | 未着手 |
 | M7 | Tier 2 kiter ＋ ボットアンサンブルのガード | 未着手 |
@@ -195,6 +195,38 @@ M6 到達後、M8（コンテンツ増）と自動バランスを回し続ける
 - bots のテストが harness 相当の `runOne` を自前再定義している（循環依存回避のため許容）。
 - Tier1 > Tier0 テストが bots と harness で重複（無害）。
 - 逸脱報告：harness に `tsx`・`@types/node` を devDependencies 追加（CLI 実行に必要、妥当と判定）。
+
+### 3.6 M3 の内容と敵対的検証の結果（2026-07-04 実施・合格）
+
+**実装内容**（Sonnet 実装、キックオフは `M3-kickoff-prompt.md`）：
+- sim-core テレメトリ拡張：`enemyPressureSeries` / `clearPowerSeries` / `damageDealtSeries`
+  （`telemetryBinSec` 既定 5 秒、tick 順固定・決定論的、部分ビンは `telemetry()` で非破壊フラッシュ）
+  ＋ `crashed`（sim は常に false、harness の `runOne` が例外捕捉時に true）。
+  **既存フィールド・traceChecksum 計算は無変更、既存 30 テストも無変更で全緑。**
+- `packages/eval`：`survivalStats` / `powerRace` / `crashRate` ＋ 内製統計（median/percentile）。
+- **ルーブリック v1（凍結）**：tier1SurvivalInBand 0.30 ／ tier0Baseline 0.15 ／ botGap 0.20 ／
+  crashFree 0.20 ／ headlessSpeed 0.15。`RUBRIC_VERSION = 1`（`packages/eval/src/rubric.ts`）。
+- `/state`：`seed_sets.json`（`m3-battery-v1` = seeds 1..50）＋ `score_history.json`（追記型）。
+- `scripts/score-cycle.ts`（`pnpm run score`、`--dry-run` / `--rollback`、低下 0.01 超で exit 1）。
+- `gate.sh` 12 段（eval typecheck/test ＋ score dry-run 追加）。
+
+**敵対的検証の実測記録**：
+- 現行スコア **total = 0.9571**。減点は `tier1SurvivalInBand = 0.857` のみで、原因は
+  **Tier1 の生存中央値が 60 秒完走（3600 ticks）で帯域上端 0.95×maxDuration を超過**するため。
+  つまり「Tier1 には現行バランスが簡単すぎる」という正しい信号（M4 のコンテンツ拡充・バランスで解消を図る。
+  ルーブリックのしきい値はいじらない）。
+- **§14 M3 受け入れ基準を実 git 操作で検証**：一時ブランチでベースライン採点をコミット →
+  `contactDamage` 10 倍の改悪をコミット → `pnpm run score -- --rollback` が退行を検出
+  （0.9571 → 0.8794、低下 0.0777 > 0.01）→ **`git revert` が自動実行され改悪コミットが打ち消された**。
+  検出の主因は `botGap` の崩壊（1.0 → 0.574）で、`tier1SurvivalInBand` 単体では微増だった
+  （＝多成分ルーブリックが単一指標の盲点を補った実例）。
+- 採点の決定論：同一シード集合で速度成分以外がビット一致（テストあり）。
+
+**M6 に向けた既知の注意（ブロッカーではない）**：
+- score-cycle は退行検出時も**退行したスコアを履歴に追記する**ため、修正せず再実行すると
+  「前回＝退行値」との比較で緑になる（退行の忘却）。M6 の自動ループでは「最後の健全なスコア」
+  との比較（高水位マーク）に強化すること。
+- `scoreRubric` は `dtSec = 1/60` を内部で仮定している。dtSec を変える場合は要修正。
 
 ---
 
