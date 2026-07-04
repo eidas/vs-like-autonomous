@@ -14,4 +14,19 @@ pnpm -F @game/renderer build
 echo "=== [gate] determinism + smoke tests ==="
 pnpm -F @game/sim-core test
 
+echo "=== [gate] typecheck bots ==="
+pnpm -F @game/bots typecheck
+
+echo "=== [gate] typecheck harness ==="
+pnpm -F @game/harness typecheck
+
+echo "=== [gate] bots tests ==="
+pnpm -F @game/bots test
+
+echo "=== [gate] harness tests ==="
+pnpm -F @game/harness test
+
+echo "=== [gate] battery smoke (seeds 1..5, greedy-survival) ==="
+pnpm -F @game/harness battery -- --smoke
+
 echo "=== [gate] ALL PASSED ==="

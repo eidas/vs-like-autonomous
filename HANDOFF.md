@@ -98,8 +98,8 @@
 |---|---|---|
 | **M0** | 決定論的 sim-core 骨格 ＋ 決定論テスト | **完了・検証済み** |
 | **M1** | 最小プレイ可能データ（武器1・敵・湧き）＋ renderer ＋ ビルド/起動ゲート | **完了・敵対的検証済み（2026-07-04、詳細 §3.4）** |
-| M2 | ヘッドレスハーネス ＋ Tier 1 ボット ＋ テレメトリ ＋ ランバッテリー | **未着手（← 次はここ）** |
-| M3 | 客観メトリクス ＋ ルーブリック ＋ スコア履歴 ＋ ロールバック | 未着手 |
+| **M2** | ヘッドレスハーネス ＋ Tier 1 ボット ＋ テレメトリ ＋ ランバッテリー | **完了・敵対的検証済み（2026-07-04、詳細 §3.5）** |
+| M3 | 客観メトリクス ＋ ルーブリック ＋ スコア履歴 ＋ ロールバック | **未着手（← 次はここ）** |
 | M4 | コンテンツ拡充 ＋ 支配検出 | 未着手 |
 | M5 | 多様性スコア ＋ 難易度適合 | 未着手 |
 | M6 | 自動バランス実験ループ（CRN・採用/破棄・逐次検定） | 未着手 |
@@ -122,12 +122,16 @@ M6 到達後、M8（コンテンツ増）と自動バランスを回し続ける
 
 ### 3.3 生成済みファイル一覧
 
-- `design.md` — 完全仕様（§0〜§15。スタック確定と §4.4 の JS 決定論フットガンを反映済み）。
-- `package.json`（ルート、workspaces 定義）。
-- `packages/sim-core/`：`src/{rng,hash,types,sim,index}.ts`、`test/determinism.test.ts`、
-  `package.json`、`tsconfig.json`、`README.md`。
-- `CLAUDE.md` — リポジトリルート用の不変条件（design.md を参照させる短い運用ルール）。
-- `M1-kickoff-prompt.md` — Claude Code に M1 を実装させたキックオフプロンプト。
+- `design.md` — 完全仕様（§0〜§15）。**⚠️ 2026-07-04 発覚：リポジトリに存在しない。**
+  Opus 4.8 の会話内で生成されたがコミットされなかった模様（`M1-kickoff-prompt.md` も同様に不在）。
+  ソース・オブ・トゥルースが失われているため、**現状は本ドキュメント §2 の要約が事実上の仕様**。
+  元の会話から design.md を復元してコミットすることを強く推奨（M5 以降の数式・しきい値は §2 の
+  要約だけでは再現できない）。
+- `package.json`（ルート。pnpm 移行済み、`pnpm-workspace.yaml` が workspace 定義）。
+- `packages/sim-core/`：`src/{rng,hash,types,sim,index}.ts`、`test/{determinism,smoke}.test.ts`、
+  `package.json`、`tsconfig.json`。
+- `packages/content/`・`packages/renderer/`（M1）、`gate.sh`、ルート `README.md`。
+- `.claude/CLAUDE.md` — 不変条件（Claude Code がセッション開始時に自動で読む）。
 - 本ドキュメント。
 
 ### 3.4 M1 敵対的検証の結果（2026-07-04 実施・全 5 項目クリア）
@@ -160,6 +164,38 @@ M6 到達後、M8（コンテンツ増）と自動バランスを回し続ける
    大量 step が走る（spiral of death）。`Math.min(elapsed, 0.25)` 程度のクランプを推奨。
 4. npm workspaces → pnpm に移行済み（コミット 0302ca6）。古い `npm run -w ...` 形式は使えない。
    現行コマンドは付録参照。
+
+### 3.5 M2 の内容と敵対的検証の結果（2026-07-04 実施・合格）
+
+**実装体制**：コーディングは Sonnet サブエージェントに委譲し、検証者（別系統）が敵対的検証を行う
+運用に移行した（実装者と評価者の分離、§2.1 の Evaluator 思想と同型）。キックオフ指示書は
+`M2-kickoff-prompt.md`（リポジトリに保存済み。M3 以降のテンプレートにする）。
+
+**実装内容**：
+- `packages/bots`（`@game/bots`）：`Bot` インターフェース（`decide(GameSnapshot) → FrameInput`、
+  snapshot のみ参照）＋ Tier 0 `IdleBot` ＋ Tier 1 `GreedySurvivalBot`（半径 5 内の敵重心の逆方向へ
+  逃げ、安全時は原点回帰。純関数・乱数不使用）。テスト 11 件。
+- `packages/harness`（`@game/harness`）：`runOne` / `runBattery`（telemetries + wallTimeMs +
+  runsPerMinute）＋ CLI（`pnpm -F @game/harness battery`、`--smoke` で seeds 1..5）。tsx で実行。
+  テスト 9 件。
+- `gate.sh` を 9 段に拡張（bots/harness の typecheck・test ＋ バッテリースモーク）。
+
+**敵対的検証の実測記録**：
+- Tier 1 ボットを無力化（decide を常時 {0,0} に）→ 実効性テスト（Tier1 > Tier0）と挙動テスト
+  計 4 件が落ち gate exit=1。**テストに牙がある。**
+- CLI に throw を注入 → バッテリースモーク exit=1。ゲート 9 段すべて実走・握り潰しなし。
+- grep：bots に `Math.random`／壁時計ゼロ。harness の `performance.now` は実行時間計測のみ。
+- 既存コード（sim-core/renderer/content）は無変更、sim-core 10 テスト緑のまま。
+- CLI 実出力を目視：シード毎に生存時間・キル数が分岐（seed 4 のみ HP 11.5 残し完走、他は死亡）、
+  もっともらしい分布。**約 2,000〜3,100 runs/min**（受け入れ基準 100 の 20 倍以上、
+  measured with maxDurationSec: 60）。
+- 受け入れ基準（§5.2）充足：Tier 1 完走＋`RunTelemetry` 全 10 フィールド充足テストあり、速度クリア、
+  ボット込み決定論（同一 seed+bot → 同一 traceChecksum、CRN 再現）テストあり。
+
+**軽微な注意（ブロッカーではない）**：
+- bots のテストが harness 相当の `runOne` を自前再定義している（循環依存回避のため許容）。
+- Tier1 > Tier0 テストが bots と harness で重複（無害）。
+- 逸脱報告：harness に `tsx`・`@types/node` を devDependencies 追加（CLI 実行に必要、妥当と判定）。
 
 ---
 

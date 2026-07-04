@@ -1,0 +1,135 @@
+import { describe, it, expect } from 'vitest';
+import { Simulation, type GameSnapshot, type RunTelemetry, type SimContent, type SimConfig } from '@game/sim-core';
+import { DEFAULT_CONTENT } from '@game/content';
+import { IdleBot, GreedySurvivalBot, type Bot } from '../src/index.js';
+
+// ハーネス相当のヘルパー（bots パッケージ内で自己完結させるため再定義）
+function runOne(
+  seed: number,
+  bot: Bot,
+  content: SimContent,
+  config?: Partial<SimConfig>,
+): RunTelemetry {
+  const sim = new Simulation({ seed, content, config });
+  while (!sim.isEnded()) {
+    const snap: GameSnapshot = sim.snapshot();
+    const input = bot.decide(snap);
+    sim.step(input);
+  }
+  return sim.telemetry();
+}
+
+// テスト用短縮設定
+const SHORT_CFG = { maxDurationSec: 60 };
+
+describe('bots - Bot interface', () => {
+  it('IdleBot has id "idle"', () => {
+    expect(new IdleBot().id).toBe('idle');
+  });
+
+  it('GreedySurvivalBot has id "greedy-survival"', () => {
+    expect(new GreedySurvivalBot().id).toBe('greedy-survival');
+  });
+
+  it('IdleBot always returns zero input', () => {
+    const bot = new IdleBot();
+    const mockSnap: GameSnapshot = {
+      tick: 0, playerX: 5, playerY: 3, playerHp: 100, playerMaxHp: 100,
+      kills: 0, elapsedSec: 0, enemies: [], bullets: [], ended: false, endedReason: 'survived',
+    };
+    const out = bot.decide(mockSnap);
+    expect(out.moveX).toBe(0);
+    expect(out.moveY).toBe(0);
+  });
+
+  it('GreedySurvivalBot flees from nearby enemies', () => {
+    const bot = new GreedySurvivalBot();
+    // 敵がプレイヤーの右にいる → 左方向（moveX < 0）へ逃げるはず
+    const snap: GameSnapshot = {
+      tick: 10, playerX: 0, playerY: 0, playerHp: 80, playerMaxHp: 100,
+      kills: 0, elapsedSec: 0.17,
+      enemies: [{ x: 3, y: 0, hp: 3 }],
+      bullets: [], ended: false, endedReason: 'survived',
+    };
+    const out = bot.decide(snap);
+    expect(out.moveX).toBeLessThan(0); // 左へ逃げる
+    expect(out.moveY).toBeCloseTo(0, 5); // 縦方向は動かない
+  });
+
+  it('GreedySurvivalBot returns toward origin when no nearby enemies', () => {
+    const bot = new GreedySurvivalBot();
+    // 敵は遠くにいる（半径外）、プレイヤーは右にいる → 原点（左）方向へ戻る
+    const snap: GameSnapshot = {
+      tick: 10, playerX: 10, playerY: 0, playerHp: 100, playerMaxHp: 100,
+      kills: 0, elapsedSec: 0.17,
+      enemies: [{ x: 30, y: 0, hp: 3 }], // 半径外
+      bullets: [], ended: false, endedReason: 'survived',
+    };
+    const out = bot.decide(snap);
+    expect(out.moveX).toBeLessThan(0); // 原点方向（左）へ
+  });
+
+  it('GreedySurvivalBot output vector is unit length or zero', () => {
+    const bot = new GreedySurvivalBot();
+    const snap: GameSnapshot = {
+      tick: 5, playerX: 2, playerY: 3, playerHp: 90, playerMaxHp: 100,
+      kills: 0, elapsedSec: 0.08,
+      enemies: [{ x: 3, y: 4, hp: 3 }],
+      bullets: [], ended: false, endedReason: 'survived',
+    };
+    const out = bot.decide(snap);
+    const len = Math.sqrt(out.moveX * out.moveX + out.moveY * out.moveY);
+    expect(len).toBeCloseTo(1, 5);
+  });
+});
+
+describe('bots - determinism with bot (ボット込み決定論)', () => {
+  it('same seed + IdleBot -> identical traceChecksum', () => {
+    const bot = new IdleBot();
+    const a = runOne(42, bot, DEFAULT_CONTENT, SHORT_CFG);
+    const b = runOne(42, bot, DEFAULT_CONTENT, SHORT_CFG);
+    expect(a.traceChecksum).toBe(b.traceChecksum);
+  });
+
+  it('same seed + GreedySurvivalBot -> identical traceChecksum', () => {
+    const bot = new GreedySurvivalBot();
+    const a = runOne(42, bot, DEFAULT_CONTENT, SHORT_CFG);
+    const b = runOne(42, bot, DEFAULT_CONTENT, SHORT_CFG);
+    expect(a.traceChecksum).toBe(b.traceChecksum);
+  });
+
+  it('different seeds + GreedySurvivalBot -> different traceChecksum', () => {
+    const bot = new GreedySurvivalBot();
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    const checksums = new Set(seeds.map(s => runOne(s, bot, DEFAULT_CONTENT, SHORT_CFG).traceChecksum));
+    // シードが異なれば経路も異なるはず（すべて同一になる確率は天文学的に低い）
+    expect(checksums.size).toBeGreaterThan(1);
+  });
+
+  it('CRN precondition: fixed seed set reproduces per-seed with GreedySurvivalBot', () => {
+    const bot = new GreedySurvivalBot();
+    const seeds = [10, 20, 30, 40, 50];
+    const run1 = seeds.map(s => runOne(s, bot, DEFAULT_CONTENT, SHORT_CFG).traceChecksum);
+    const run2 = seeds.map(s => runOne(s, bot, DEFAULT_CONTENT, SHORT_CFG).traceChecksum);
+    expect(run2).toEqual(run1);
+  });
+});
+
+describe('bots - effectiveness (Tier1 > Tier0)', () => {
+  it('GreedySurvivalBot survives longer than IdleBot on average (10+ seeds)', () => {
+    // 測定条件: maxDurationSec: 60、seeds 1..12 の 12 本
+    // Tier1 が Tier0 の平均生存 tick を上回ることで「動いているフリ」を防ぐ
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    const idle = new IdleBot();
+    const greedy = new GreedySurvivalBot();
+
+    const idleTicks = seeds.map(s => runOne(s, idle, DEFAULT_CONTENT, SHORT_CFG).survivalTicks);
+    const greedyTicks = seeds.map(s => runOne(s, greedy, DEFAULT_CONTENT, SHORT_CFG).survivalTicks);
+
+    const idleAvg = idleTicks.reduce((a, b) => a + b, 0) / idleTicks.length;
+    const greedyAvg = greedyTicks.reduce((a, b) => a + b, 0) / greedyTicks.length;
+
+    // greedy は idle より平均生存 tick が多いはず
+    expect(greedyAvg).toBeGreaterThan(idleAvg);
+  });
+});
