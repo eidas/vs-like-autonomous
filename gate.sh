@@ -29,4 +29,13 @@ pnpm -F @game/harness test
 echo "=== [gate] battery smoke (seeds 1..5, greedy-survival) ==="
 pnpm -F @game/harness battery -- --smoke
 
+echo "=== [gate] typecheck eval ==="
+pnpm -F @game/eval typecheck
+
+echo "=== [gate] eval tests ==="
+pnpm -F @game/eval test
+
+echo "=== [gate] score-cycle smoke (--dry-run) ==="
+pnpm run score -- --dry-run
+
 echo "=== [gate] ALL PASSED ==="

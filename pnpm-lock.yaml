@@ -7,10 +7,29 @@ settings:
 importers:
 
   .:
+    dependencies:
+      '@game/bots':
+        specifier: workspace:*
+        version: link:packages/bots
+      '@game/content':
+        specifier: workspace:*
+        version: link:packages/content
+      '@game/eval':
+        specifier: workspace:*
+        version: link:packages/eval
+      '@game/harness':
+        specifier: workspace:*
+        version: link:packages/harness
+      '@game/sim-core':
+        specifier: workspace:*
+        version: link:packages/sim-core
     devDependencies:
       esbuild:
         specifier: ^0.28.1
         version: 0.28.1
+      tsx:
+        specifier: ^4.16.0
+        version: 4.23.0
 
   packages/bots:
     dependencies:
@@ -37,6 +56,28 @@ importers:
       typescript:
         specifier: ^5.4.0
         version: 5.9.3
+
+  packages/eval:
+    dependencies:
+      '@game/sim-core':
+        specifier: workspace:*
+        version: link:../sim-core
+    devDependencies:
+      '@game/bots':
+        specifier: workspace:*
+        version: link:../bots
+      '@game/content':
+        specifier: workspace:*
+        version: link:../content
+      '@game/harness':
+        specifier: workspace:*
+        version: link:../harness
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+      vitest:
+        specifier: ^1.6.0
+        version: 1.6.1(@types/node@20.19.43)
 
   packages/harness:
     dependencies:

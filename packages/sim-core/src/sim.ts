@@ -17,6 +17,7 @@ const DEFAULTS: SimConfig = {
   playerSpeed: 4,
   contactRadius: 0.5,
   spawnRingRadius: 12,
+  telemetryBinSec: 5,
 };
 
 const _f64 = new Float64Array(1);
@@ -61,6 +62,17 @@ export class Simulation {
   private _traceChecksum = 0;
   private _totalTicks: number;
 
+  // Telemetry series (M3)
+  private _binTicks: number;
+  private _currentBin = 0;
+  private _binEnemySum = 0;   // sum of enemy counts this bin (for average)
+  private _binEnemyTicks = 0; // ticks counted in current bin
+  private _binKills = 0;      // kills this bin
+  private _binDamage = 0;     // damage dealt this bin
+  private _enemyPressureSeries: number[] = [];
+  private _clearPowerSeries: number[] = [];
+  private _damageDealtSeries: number[] = [];
+
   constructor(init: SimInit) {
     this.cfg = { ...DEFAULTS, ...(init.config ?? {}) };
     this.rng = new Rng(init.seed);
@@ -68,6 +80,7 @@ export class Simulation {
     this.initialSeed = init.seed;
     this._playerHp = this.cfg.playerHp;
     this._totalTicks = Math.floor(this.cfg.maxDurationSec / this.cfg.dtSec);
+    this._binTicks = Math.max(1, Math.round(this.cfg.telemetryBinSec / this.cfg.dtSec));
   }
 
   step(input: FrameInput): void {
@@ -138,10 +151,12 @@ export class Simulation {
         const cdy = this._by[b]! - this._ey[e]!;
         if (cdx * cdx + cdy * cdy <= bulletRadiusSq) {
           this._ehp[e]! -= wpn.damage;
+          this._binDamage += wpn.damage;
           bulletsToRemove.add(b);
           if (this._ehp[e]! <= 0) {
             enemiesToRemove.add(e);
             this._kills++;
+            this._binKills++;
           }
           break;
         }
@@ -182,6 +197,24 @@ export class Simulation {
     }
 
     if (this._ex.length > this._peakEntityCount) this._peakEntityCount = this._ex.length;
+
+    // Telemetry series accumulation (M3): count enemy presence this tick
+    this._binEnemySum += this._ex.length;
+    this._binEnemyTicks++;
+
+    // Flush bin when enough ticks have accumulated
+    if (this._binEnemyTicks >= this._binTicks) {
+      this._enemyPressureSeries.push(
+        this._binEnemyTicks > 0 ? this._binEnemySum / this._binEnemyTicks : 0,
+      );
+      this._clearPowerSeries.push(this._binKills);
+      this._damageDealtSeries.push(this._binDamage);
+      this._binEnemySum = 0;
+      this._binEnemyTicks = 0;
+      this._binKills = 0;
+      this._binDamage = 0;
+      this._currentBin++;
+    }
 
     // trace checksum
     this._traceChecksum = foldChecksum(this._traceChecksum, this._playerHp);
@@ -233,6 +266,15 @@ export class Simulation {
   isEnded(): boolean { return this._ended; }
 
   telemetry(): RunTelemetry {
+    // Flush any partial bin at end of run
+    const enemyPressureSeries = this._enemyPressureSeries.slice();
+    const clearPowerSeries = this._clearPowerSeries.slice();
+    const damageDealtSeries = this._damageDealtSeries.slice();
+    if (this._binEnemyTicks > 0) {
+      enemyPressureSeries.push(this._binEnemySum / this._binEnemyTicks);
+      clearPowerSeries.push(this._binKills);
+      damageDealtSeries.push(this._binDamage);
+    }
     return {
       seed: this.initialSeed,
       endedReason: this._endedReason,
@@ -244,6 +286,10 @@ export class Simulation {
       playerHpRemaining: this._playerHp,
       traceChecksum: this._traceChecksum,
       rngFinalState: this.rng.getState(),
+      enemyPressureSeries,
+      clearPowerSeries,
+      damageDealtSeries,
+      crashed: false,
     };
   }
 }

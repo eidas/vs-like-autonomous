@@ -5,6 +5,8 @@ export interface SimConfig {
   playerSpeed: number;
   contactRadius: number;
   spawnRingRadius: number;
+  /** Width of each telemetry bin in seconds. Default: 5. */
+  telemetryBinSec: number;
 }
 
 export interface FrameInput {
@@ -72,4 +74,12 @@ export interface RunTelemetry {
   playerHpRemaining: number;
   traceChecksum: number;
   rngFinalState: number;
+  /** Per-bin average enemy count. Bin width = SimConfig.telemetryBinSec. */
+  enemyPressureSeries: number[];
+  /** Per-bin kill count. */
+  clearPowerSeries: number[];
+  /** Per-bin total damage dealt to enemies. */
+  damageDealtSeries: number[];
+  /** True if the harness caught an exception during this run. */
+  crashed: boolean;
 }

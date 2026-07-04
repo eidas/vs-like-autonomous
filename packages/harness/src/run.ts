@@ -7,6 +7,8 @@ import type { Bot } from '@game/bots';
  * ループは「snapshot → bot.decide → sim.step」。
  * renderer に依存せず、Node/tsx で完結する。
  * 壁時計は使用しない（performance.now は呼び出し元 runBattery のみ使用）。
+ *
+ * 例外が発生した場合は部分テレメトリを返し、crashed: true を立てる。
  */
 export function runOne(
   seed: number,
@@ -15,12 +17,19 @@ export function runOne(
   config?: Partial<SimConfig>,
 ): RunTelemetry {
   const sim = new Simulation({ seed, content, config });
-  while (!sim.isEnded()) {
-    const snap = sim.snapshot();
-    const input = bot.decide(snap);
-    sim.step(input);
+  try {
+    while (!sim.isEnded()) {
+      const snap = sim.snapshot();
+      const input = bot.decide(snap);
+      sim.step(input);
+    }
+    return sim.telemetry();
+  } catch (err) {
+    // 例外は握り潰さず、部分テレメトリ + crashed: true を返す
+    console.error(`[runOne] seed=${seed} crashed:`, err);
+    const partial = sim.telemetry();
+    return { ...partial, crashed: true };
   }
-  return sim.telemetry();
 }
 
 export interface BatteryResult {

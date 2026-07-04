@@ -6,11 +6,20 @@
   "scripts": {
     "test": "pnpm -F @game/sim-core test",
     "dev": "pnpm -F @game/renderer dev",
-    "gate": "sh gate.sh"
+    "gate": "sh gate.sh",
+    "score": "tsx scripts/score-cycle.ts"
   },
   "packageManager": "pnpm@10.33.0",
+  "dependencies": {
+    "@game/bots": "workspace:*",
+    "@game/content": "workspace:*",
+    "@game/eval": "workspace:*",
+    "@game/harness": "workspace:*",
+    "@game/sim-core": "workspace:*"
+  },
   "devDependencies": {
-    "esbuild": "^0.28.1"
+    "esbuild": "^0.28.1",
+    "tsx": "^4.16.0"
   },
   "pnpm": {
     "onlyBuiltDependencies": ["esbuild"]
