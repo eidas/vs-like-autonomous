@@ -122,11 +122,10 @@ M6 到達後、M8（コンテンツ増）と自動バランスを回し続ける
 
 ### 3.3 生成済みファイル一覧
 
-- `design.md` — 完全仕様（§0〜§15）。**⚠️ 2026-07-04 発覚：リポジトリに存在しない。**
-  Opus 4.8 の会話内で生成されたがコミットされなかった模様（`M1-kickoff-prompt.md` も同様に不在）。
-  ソース・オブ・トゥルースが失われているため、**現状は本ドキュメント §2 の要約が事実上の仕様**。
-  元の会話から design.md を復元してコミットすることを強く推奨（M5 以降の数式・しきい値は §2 の
-  要約だけでは再現できない）。
+- `design.md` — 完全仕様（§0〜§15）。一時リポジトリから消失していたが **2026-07-04 にユーザーが復元・
+  コミット済み**。ソース・オブ・トゥルースとして機能中。HANDOFF §2 の要約と整合することを照合済み。
+  注意：§7.2 の `RunTelemetry` 完全スキーマ（series 系・buildId・crashed 等）は現実装（M0〜M2 の
+  縮小版）より豊か。マイルストーン進行に合わせ、テストを弱めずに段階的に拡張する。
 - `package.json`（ルート。pnpm 移行済み、`pnpm-workspace.yaml` が workspace 定義）。
 - `packages/sim-core/`：`src/{rng,hash,types,sim,index}.ts`、`test/{determinism,smoke}.test.ts`、
   `package.json`、`tsconfig.json`。
