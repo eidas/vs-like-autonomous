@@ -38,3 +38,6 @@ Thumbs.db
 
 # Local runtime outputs
 mnt/user-data/outputs/
+
+# playwright-cli session artifacts
+.playwright-cli/

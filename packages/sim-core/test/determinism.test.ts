@@ -60,6 +60,17 @@ describe('sim-core determinism (M1)', () => {
     expect(a.rngFinalState).toBe(b.rngFinalState);
   });
 
+  it('different input sequences -> different traceChecksum (inputs are not ignored)', () => {
+    const moveRight: FrameInput[] = Array.from({ length: 600 }, () => ({ moveX: 1, moveY: 0 }));
+    const moveUp: FrameInput[] = Array.from({ length: 600 }, () => ({ moveX: 0, moveY: -1 }));
+    const idle = run(42);
+    const right = run(42, moveRight);
+    const up = run(42, moveUp);
+    expect(right.traceChecksum).not.toBe(idle.traceChecksum);
+    expect(up.traceChecksum).not.toBe(idle.traceChecksum);
+    expect(up.traceChecksum).not.toBe(right.traceChecksum);
+  });
+
   it('Simulation.step + snapshot matches runSimulation telemetry', () => {
     const seed = 55;
     const tele = run(seed);

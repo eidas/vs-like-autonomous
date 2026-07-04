@@ -16,12 +16,12 @@
 
 ## ワークフロー（YOU MUST）
 - design.md §13 のマイルストーンを順に実装する。**今指示されたマイルストーン以外に手を広げない。**
-- **動かないコミット（gate 失敗）の上に積み上げない。** 各コミット後に `npm run gate` を通す。
+- **動かないコミット（gate 失敗）の上に積み上げない。** 各コミット後に `pnpm run gate` を通す。
 - 評価ルーブリックの重み・多様性距離の `β_f` は凍結（design.md §15）。勝手に変えない。
 - 判断・スコア・差分は構造化ログに残す（design.md §15）。
 
-## コマンド
-- `npm test` — 全ワークスペースのテスト
-- `npm run -w @game/sim-core test` — sim-core 決定論テスト
-- `npm run dev` — renderer 開発サーバ（M1 以降）
-- `npm run gate` — ビルド/起動ハードゲート（typecheck + build + 決定論 + スモーク）
+## コマンド（pnpm 管理）
+- `pnpm test` — sim-core テスト（ルート script 経由）
+- `pnpm -F @game/sim-core test` — sim-core 決定論＋スモークテスト
+- `pnpm dev` — renderer 開発サーバ（M1 以降、http://localhost:5173）
+- `pnpm run gate` — ビルド/起動ハードゲート（typecheck + build + 決定論 + スモーク）
