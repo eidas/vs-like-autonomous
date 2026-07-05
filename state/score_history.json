@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "timestamp": "2026-07-05T05:16:51.031Z",
+    "commit": "a6c59df7b93cc7544035f953b4e17a10a4ceb3a3",
+    "rubricVersion": 1,
+    "seedSetId": "m3-battery-v1",
+    "components": {
+      "tier1SurvivalInBand": 1,
+      "tier0Baseline": 1,
+      "botGap": 1,
+      "crashFree": 1,
+      "headlessSpeed": 1
+    },
+    "total": 0.9999999999999999
+  }
+]
