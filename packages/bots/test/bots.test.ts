@@ -77,6 +77,53 @@ describe('bots - Bot interface', () => {
     expect(out.moveX).toBeLessThan(0); // 原点方向（左）へ
   });
 
+  it('GreedySurvivalBot seeks nearest gem when safe (design.md §8.1)', () => {
+    const bot = new GreedySurvivalBot();
+    // 敵は半径外（安全）、ジェムが 2 つ → 最寄り（右 x=3）へ向かうはず
+    const snap: GameSnapshot = {
+      tick: 10, playerX: 0, playerY: 0, playerHp: 100, playerMaxHp: 100,
+      kills: 1, elapsedSec: 0.17,
+      enemies: [{ x: 30, y: 0, hp: 3 }], // 半径外
+      bullets: [], ended: false, endedReason: 'survived',
+      level: 1, xp: 0, xpForNextLevel: 20, pendingOffer: null,
+      gems: [{ x: 3, y: 0, value: 2 }, { x: -8, y: 0, value: 2 }],
+    };
+    const out = bot.decide(snap);
+    expect(out.moveX).toBeGreaterThan(0); // 最寄りジェム（右）へ
+    expect(out.moveY).toBeCloseTo(0, 5);
+  });
+
+  it('GreedySurvivalBot still flees when enemies are near, even if gems exist', () => {
+    const bot = new GreedySurvivalBot();
+    // 敵が至近（右）、ジェムも右 → 生存優先で逃走（左）するはず
+    const snap: GameSnapshot = {
+      tick: 10, playerX: 0, playerY: 0, playerHp: 50, playerMaxHp: 100,
+      kills: 1, elapsedSec: 0.17,
+      enemies: [{ x: 2, y: 0, hp: 3 }], // 危険圏内
+      bullets: [], ended: false, endedReason: 'survived',
+      level: 1, xp: 0, xpForNextLevel: 20, pendingOffer: null,
+      gems: [{ x: 3, y: 0, value: 2 }],
+    };
+    const out = bot.decide(snap);
+    expect(out.moveX).toBeLessThan(0); // 逃走が優先
+  });
+
+  it('GreedySurvivalBot collects gems E2E: picks up at least one gem on a majority of seeds', () => {
+    // ボットの「回収能力」を直接検証する（バランス結果ではなく）。
+    // xpValue を跳ね上げた content ではジェム 1 個の回収 = レベルアップなので、
+    // finalLevel >= 2 が「少なくとも 1 個拾えた」ことの観測になる。
+    // DEFAULT_CONTENT でのレベルアップ頻度は content バランスの問題（M6 の領分）。
+    const gemRichContent = {
+      ...DEFAULT_CONTENT,
+      enemyDefs: DEFAULT_CONTENT.enemyDefs.map(e => ({ ...e, xpValue: 100 })),
+    };
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    const bot = new GreedySurvivalBot();
+    const levels = seeds.map(s => runOne(s, bot, gemRichContent, SHORT_CFG).finalLevel);
+    const pickedUp = levels.filter(l => l >= 2).length;
+    expect(pickedUp).toBeGreaterThan(seeds.length / 2);
+  });
+
   it('GreedySurvivalBot output vector is unit length or zero', () => {
     const bot = new GreedySurvivalBot();
     const snap: GameSnapshot = {

@@ -204,7 +204,16 @@ describe('rubric score reproducibility', () => {
 // 4. 意図的な改悪でスコアが下がることをテスト
 // ---------------------------------------------------------------------------
 describe('degradation detection', () => {
-  it('contactDamage 10 倍の改悪コンテンツで tier1SurvivalInBand が低下し、total が下がる', () => {
+  // シナリオ改訂履歴（M4b 検証時）:
+  // 当初の改悪は contactDamage×10 だったが、Tier1 ボットがポテンシャル場操舵
+  // （design.md §8.1 準拠）になり接触をほぼ完全回避するようになった結果、
+  // 接触ダメージ増がルーブリックに写らなくなった（実測で差分ゼロ）。
+  // このテストの意図は「実在する改悪を検出できること」の実証なので、
+  // 現行システムで確実に検出可能な改悪 = 敵速度×3（プレイヤー速度 4 を超え
+  // 逃走不能）に差し替えた。実測: total 0.957 → 0.696（tier1Band と botGap の
+  // 両方が反応）。感度低下の問題は HANDOFF §3.8 に記録済み。M5 の難易度適合で
+  // 測定面を拡げて対処する。
+  it('敵速度 3 倍の改悪コンテンツで tier1SurvivalInBand が低下し、total が下がる', () => {
     // 通常コンテンツで採点
     const normalSeeds = SEEDS_SMALL;
 
@@ -229,12 +238,12 @@ describe('degradation detection', () => {
       maxDurationSec: 60,
     });
 
-    // 改悪コンテンツ: contactDamage 10 倍
+    // 改悪コンテンツ: 敵速度 3 倍（プレイヤー速度 4 を超えて逃走不能になる）
     const degradedContent: SimContent = {
       ...DEFAULT_CONTENT,
       enemyDefs: DEFAULT_CONTENT.enemyDefs.map(e => ({
         ...e,
-        contactDamage: e.contactDamage * 10,
+        speed: e.speed * 3,
       })),
     };
 

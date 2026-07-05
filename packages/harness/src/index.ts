@@ -1,2 +1,2 @@
-export { runOne, runBattery } from './run.js';
-export type { BatteryResult, BatteryConfig } from './run.js';
+export { runOne, runBattery, runBuildMatrix } from './run.js';
+export type { BatteryResult, BatteryConfig, BuildMatrixOpts, BuildMatrixEntry } from './run.js';

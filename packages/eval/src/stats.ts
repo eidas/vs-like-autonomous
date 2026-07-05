@@ -40,3 +40,35 @@ export function mean(values: number[]): number {
   for (const v of values) sum += v;
   return sum / values.length;
 }
+
+/**
+ * 中央絶対偏差（Median Absolute Deviation）。
+ * MAD = median( |x_i - median(x)| )。空配列の場合は 0。
+ */
+export function mad(values: number[]): number {
+  if (values.length === 0) return 0;
+  const m = median(values);
+  const deviations = values.map(v => Math.abs(v - m));
+  return median(deviations);
+}
+
+/**
+ * ロバスト z スコア（design.md §10.5 の式）。
+ *
+ * σ̂ = 1.4826 × MAD（正規分布でのσの一致推定）
+ * z_i = (P_i − m) / σ̂
+ *
+ * MAD = 0 の場合（全値同一）: 全 z = 0。0 除算を返さない。
+ * 空配列の場合は空配列を返す。
+ */
+export function robustZ(values: number[]): number[] {
+  if (values.length === 0) return [];
+  const m = median(values);
+  const madVal = mad(values);
+  if (madVal === 0) {
+    // 全値が同一（または MAD が 0）: 全 z = 0
+    return values.map(() => 0);
+  }
+  const sigmaHat = 1.4826 * madVal;
+  return values.map(v => (v - m) / sigmaHat);
+}

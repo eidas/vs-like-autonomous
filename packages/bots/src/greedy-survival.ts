@@ -4,66 +4,71 @@ import type { Bot } from './types.js';
 /**
  * Tier 1: greedy-survival ボット。
  *
- * 移動ルール（決定論的・純関数・Math.random 禁止）:
+ * design.md §8.1 の定義どおり「ポテンシャル場操舵だけの軽量・決定論的ボット」。
+ * 「最も近い/密な敵クラスタから離れ、安全なときだけ最寄りジェムへ」を
+ * if/else の優先順位でなく力の合成で実現する（優先順位型はジェム接近と逃走の
+ * 振動を起こし、ジェムを永遠に拾えないことが実測で判明している）。
  *
- * 1. 一定半径（DANGER_RADIUS）内にいる全敵の重心を計算する。
- * 2. 敵の重心が存在する場合、プレイヤーから重心方向の逆ベクトルへ移動する
- *    （近くの敵の塊から逃げる方向）。
- * 3. 危険圏内に敵がいない場合は、原点（0,0）方向へ戻る
- *    （マップの端に逃げ続けるのを防ぐ）。
- * 4. 移動ベクトルは正規化して渡す（速度は sim 側で playerSpeed を掛ける）。
+ * 力の設計（決定論的・純関数・Math.random 禁止・添字昇順の走査）:
+ * - 敵: 斥力 W_ENEMY / d²（近いほど急激に強く、遠い敵はほぼ無視）
+ * - ジェム: 引力 W_GEM / d（緩やか。敵斥力が近距離で必ず勝つ）
+ * - 原点: 弱い定引力（マップ端への逸走防止。ジェム・敵の力に負ける）
+ * 合成ベクトルを正規化して返す（速度は sim 側で playerSpeed を掛ける）。
  *
  * 内部状態を持たないため、同一 snapshot → 同一出力が保証される。
  */
 
-const DANGER_RADIUS = 5;
-const DANGER_RADIUS_SQ = DANGER_RADIUS * DANGER_RADIUS;
+const ENEMY_REPULSE_RADIUS_SQ = 8 * 8;   // これより遠い敵は無視
+const GEM_ATTRACT_RADIUS_SQ = 12 * 12;   // これより遠いジェムは無視
+const W_ENEMY = 6;                       // 斥力係数（1/d² に掛ける）
+const W_GEM = 1;                         // 引力係数（1/d に掛ける）
+const W_ORIGIN = 0.05;                   // 原点への弱い定引力
+const EPS = 1e-6;
 
 export class GreedySurvivalBot implements Bot {
   readonly id = 'greedy-survival';
 
   decide(snapshot: GameSnapshot): FrameInput {
-    const { playerX, playerY, enemies } = snapshot;
+    const { playerX, playerY, enemies, gems } = snapshot;
 
-    // 危険圏内の敵だけを収集し、重心を計算する
-    let sumX = 0;
-    let sumY = 0;
-    let nearCount = 0;
+    let fx = 0;
+    let fy = 0;
 
+    // 敵の斥力（1/d²）
     for (const enemy of enemies) {
-      const dx = enemy.x - playerX;
-      const dy = enemy.y - playerY;
-      const distSq = dx * dx + dy * dy;
-      if (distSq <= DANGER_RADIUS_SQ) {
-        sumX += enemy.x;
-        sumY += enemy.y;
-        nearCount++;
-      }
+      const dx = playerX - enemy.x;
+      const dy = playerY - enemy.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > ENEMY_REPULSE_RADIUS_SQ || d2 < EPS) continue;
+      const d = Math.sqrt(d2);
+      const f = W_ENEMY / d2;
+      fx += (dx / d) * f;
+      fy += (dy / d) * f;
     }
 
-    let moveX: number;
-    let moveY: number;
-
-    if (nearCount > 0) {
-      // 近くの敵の重心からプレイヤーへ向かうベクトルの逆 = 敵から離れる方向
-      const centroidX = sumX / nearCount;
-      const centroidY = sumY / nearCount;
-      // プレイヤー → 重心 のベクトルを反転（重心 → プレイヤー ではなく、その逆）
-      moveX = playerX - centroidX;
-      moveY = playerY - centroidY;
-    } else {
-      // 安全なら原点方向へ戻る
-      moveX = -playerX;
-      moveY = -playerY;
+    // ジェムの引力（1/d）
+    for (const gem of gems) {
+      const dx = gem.x - playerX;
+      const dy = gem.y - playerY;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > GEM_ATTRACT_RADIUS_SQ || d2 < EPS) continue;
+      const d = Math.sqrt(d2);
+      const f = W_GEM / d;
+      fx += (dx / d) * f;
+      fy += (dy / d) * f;
     }
 
-    // ゼロベクトルの場合は静止
-    const len = Math.sqrt(moveX * moveX + moveY * moveY);
-    if (len < 1e-6) {
+    // 原点への弱い定引力（逸走防止）
+    const originDist = Math.sqrt(playerX * playerX + playerY * playerY);
+    if (originDist > EPS) {
+      fx += (-playerX / originDist) * W_ORIGIN;
+      fy += (-playerY / originDist) * W_ORIGIN;
+    }
+
+    const len = Math.sqrt(fx * fx + fy * fy);
+    if (len < EPS) {
       return { moveX: 0, moveY: 0 };
     }
-
-    // 正規化（sim 側で playerSpeed を掛けるため大きさ 1 で返す）
-    return { moveX: moveX / len, moveY: moveY / len };
+    return { moveX: fx / len, moveY: fy / len };
   }
 }
