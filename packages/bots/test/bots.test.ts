@@ -4,6 +4,7 @@ import { DEFAULT_CONTENT } from '@game/content';
 import { IdleBot, GreedySurvivalBot, type Bot } from '../src/index.js';
 
 // ハーネス相当のヘルパー（bots パッケージ内で自己完結させるため再定義）
+// M4a: pendingOffer がある場合は choose:0 で先頭選択（ランダム選択はシード非依存で安定）
 function runOne(
   seed: number,
   bot: Bot,
@@ -13,8 +14,12 @@ function runOne(
   const sim = new Simulation({ seed, content, config });
   while (!sim.isEnded()) {
     const snap: GameSnapshot = sim.snapshot();
-    const input = bot.decide(snap);
-    sim.step(input);
+    if (snap.pendingOffer !== null) {
+      sim.step({ moveX: 0, moveY: 0, choose: 0 });
+    } else {
+      const input = bot.decide(snap);
+      sim.step(input);
+    }
   }
   return sim.telemetry();
 }
@@ -36,6 +41,7 @@ describe('bots - Bot interface', () => {
     const mockSnap: GameSnapshot = {
       tick: 0, playerX: 5, playerY: 3, playerHp: 100, playerMaxHp: 100,
       kills: 0, elapsedSec: 0, enemies: [], bullets: [], ended: false, endedReason: 'survived',
+      level: 1, xp: 0, xpForNextLevel: 20, pendingOffer: null, gems: [],
     };
     const out = bot.decide(mockSnap);
     expect(out.moveX).toBe(0);
@@ -50,6 +56,7 @@ describe('bots - Bot interface', () => {
       kills: 0, elapsedSec: 0.17,
       enemies: [{ x: 3, y: 0, hp: 3 }],
       bullets: [], ended: false, endedReason: 'survived',
+      level: 1, xp: 0, xpForNextLevel: 20, pendingOffer: null, gems: [],
     };
     const out = bot.decide(snap);
     expect(out.moveX).toBeLessThan(0); // 左へ逃げる
@@ -64,6 +71,7 @@ describe('bots - Bot interface', () => {
       kills: 0, elapsedSec: 0.17,
       enemies: [{ x: 30, y: 0, hp: 3 }], // 半径外
       bullets: [], ended: false, endedReason: 'survived',
+      level: 1, xp: 0, xpForNextLevel: 20, pendingOffer: null, gems: [],
     };
     const out = bot.decide(snap);
     expect(out.moveX).toBeLessThan(0); // 原点方向（左）へ
@@ -76,6 +84,7 @@ describe('bots - Bot interface', () => {
       kills: 0, elapsedSec: 0.08,
       enemies: [{ x: 3, y: 4, hp: 3 }],
       bullets: [], ended: false, endedReason: 'survived',
+      level: 1, xp: 0, xpForNextLevel: 20, pendingOffer: null, gems: [],
     };
     const out = bot.decide(snap);
     const len = Math.sqrt(out.moveX * out.moveX + out.moveY * out.moveY);

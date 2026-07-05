@@ -4,11 +4,14 @@ export type {
   SimInit,
   FrameInput,
   WeaponDef,
+  PassiveDef,
   EnemyDef,
   WaveRule,
   RunTelemetry,
   GameSnapshot,
   EndedReason,
+  UpgradeOffer,
+  UpgradeChoice,
 } from './types.js';
 export { Rng } from './rng.js';
 export { Simulation, runSimulation } from './sim.js';

@@ -12,21 +12,35 @@
  *   - 全体の runs/min
  *
  * オプション:
- *   --smoke   ゲート用スモーク（seeds 1..5 のみ）
+ *   --smoke              ゲート用スモーク（seeds 1..5 のみ）
+ *   --policy=random      RandomPolicy（デフォルト）
+ *   --policy=greedy-dps  GreedyDpsPolicy
  */
 import { DEFAULT_CONTENT } from '@game/content';
-import { GreedySurvivalBot } from '@game/bots';
+import { GreedySurvivalBot, RandomPolicy, GreedyDpsPolicy } from '@game/bots';
+import type { UpgradePolicy } from '@game/bots';
 import { runBattery } from './run.js';
 
 const isSmoke = process.argv.includes('--smoke');
 const seedCount = isSmoke ? 5 : 20;
 const seeds = Array.from({ length: seedCount }, (_, i) => i + 1);
 
+const policyArg = process.argv.find(a => a.startsWith('--policy='));
+const policyName = policyArg ? policyArg.split('=')[1] : 'random';
+
+let upgradePolicy: UpgradePolicy;
+if (policyName === 'greedy-dps') {
+  upgradePolicy = new GreedyDpsPolicy();
+} else {
+  upgradePolicy = new RandomPolicy();
+}
+
 const result = runBattery({
   seeds,
   botFactory: () => new GreedySurvivalBot(),
   content: DEFAULT_CONTENT,
   config: { maxDurationSec: 60 },
+  upgradePolicy,
 });
 
 const summary = {
@@ -40,6 +54,8 @@ const summary = {
     kills: t.kills,
     endedReason: t.endedReason,
     playerHpRemaining: Math.round(t.playerHpRemaining * 10) / 10,
+    buildId: t.buildId,
+    finalLevel: t.finalLevel,
   })),
 };
 

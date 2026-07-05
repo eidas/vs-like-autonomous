@@ -1,10 +1,12 @@
-import { Simulation, type SimContent, type RunTelemetry, type SimConfig } from '@game/sim-core';
-import type { Bot } from '@game/bots';
+import { Simulation, Rng, type SimContent, type RunTelemetry, type SimConfig } from '@game/sim-core';
+import type { Bot, UpgradePolicy } from '@game/bots';
+import { RandomPolicy } from '@game/bots';
 
 /**
  * 1 ラン実行して RunTelemetry を返す。
  *
  * ループは「snapshot → bot.decide → sim.step」。
+ * pendingOffer が存在する場合は upgradePolicy.choose() を使ってアップグレードを解決する。
  * renderer に依存せず、Node/tsx で完結する。
  * 壁時計は使用しない（performance.now は呼び出し元 runBattery のみ使用）。
  *
@@ -15,13 +17,24 @@ export function runOne(
   bot: Bot,
   content: SimContent,
   config?: Partial<SimConfig>,
+  upgradePolicy?: UpgradePolicy,
 ): RunTelemetry {
+  const policy = upgradePolicy ?? new RandomPolicy();
+  // Deterministic Rng for RandomPolicy when seeded from run seed
+  const policyRng = new Rng((seed ^ 0xdeadbeef) >>> 0);
+
   const sim = new Simulation({ seed, content, config });
   try {
     while (!sim.isEnded()) {
       const snap = sim.snapshot();
-      const input = bot.decide(snap);
-      sim.step(input);
+      if (snap.pendingOffer !== null) {
+        // Resolve the pending offer
+        const choiceIdx = policy.choose(snap.pendingOffer, policyRng);
+        sim.step({ moveX: 0, moveY: 0, choose: choiceIdx });
+      } else {
+        const input = bot.decide(snap);
+        sim.step(input);
+      }
     }
     return sim.telemetry();
   } catch (err) {
@@ -43,6 +56,7 @@ export interface BatteryConfig {
   botFactory: () => Bot;
   content: SimContent;
   config?: Partial<SimConfig>;
+  upgradePolicy?: UpgradePolicy;
 }
 
 /**
@@ -51,14 +65,14 @@ export interface BatteryConfig {
  * wallTimeMs の計測には performance.now() を使用する（ハーネス側の実行時間計測は許可）。
  */
 export function runBattery(opts: BatteryConfig): BatteryResult {
-  const { seeds, botFactory, content, config } = opts;
+  const { seeds, botFactory, content, config, upgradePolicy } = opts;
 
   const start = performance.now();
   const telemetries: RunTelemetry[] = [];
 
   for (const seed of seeds) {
     const bot = botFactory();
-    telemetries.push(runOne(seed, bot, content, config));
+    telemetries.push(runOne(seed, bot, content, config, upgradePolicy));
   }
 
   const wallTimeMs = performance.now() - start;

@@ -29,6 +29,9 @@ function assertTelemetryComplete(t: RunTelemetry): void {
   expect(Number.isFinite(t.traceChecksum)).toBe(true);
   expect(t.rngFinalState).not.toBeNaN();
   expect(Number.isFinite(t.rngFinalState)).toBe(true);
+  expect(typeof t.buildId).toBe('string');
+  expect(Array.isArray(t.levelUpTimes)).toBe(true);
+  expect(typeof t.finalLevel).toBe('number');
 }
 
 describe('harness - runOne', () => {

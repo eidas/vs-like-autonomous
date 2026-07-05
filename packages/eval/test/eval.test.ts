@@ -363,6 +363,7 @@ describe('metrics smoke', () => {
         traceChecksum: 0, rngFinalState: 0,
         enemyPressureSeries: [], clearPowerSeries: [], damageDealtSeries: [],
         crashed: true,
+        buildId: '', levelUpTimes: [], finalLevel: 1,
       },
     ];
     expect(crashRate(fakeCrashedRuns)).toBe(1);
