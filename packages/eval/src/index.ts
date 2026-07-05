@@ -18,3 +18,30 @@ export type {
   DominanceConfig,
   AdoptionReport,
 } from './dominance.js';
+export {
+  computeSignature,
+  behaviorDistance,
+  raoDiversity,
+  diversityScore,
+  BETA_KILL_TIMING,
+  BETA_KILL_DISTANCE,
+  BETA_BURSTINESS,
+  BETA_MOVEMENT_ENTROPY,
+  BETA_SUM,
+} from './diversity.js';
+export type {
+  BuildSignature,
+  RaoDiversityResult,
+  DiversityScoreInput,
+  DiversityScoreResult,
+} from './diversity.js';
+export {
+  difficultyFit,
+  CORRIDOR_HALF_WIDTH,
+  BETA_BAND,
+  BETA_CLIFF,
+  BETA_ROUGH,
+  A_OVER,
+  A_UNDER,
+} from './difficulty.js';
+export type { BossWindow, DifficultyFitOptions, DifficultyFitResult } from './difficulty.js';

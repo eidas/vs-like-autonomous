@@ -125,4 +125,17 @@ export interface RunTelemetry {
   /** Seconds at each level-up. */
   levelUpTimes: number[];
   finalLevel: number;
+  /**
+   * 撃破時のプレイヤー↔敵距離のヒストグラム（M5, design.md §9.2 の材料）。
+   * 8 ビン固定。ビン割り当て = min(floor(dist / spawnRingRadius * 8), 7)。
+   * Σ = kills。traceChecksum には含まれない。
+   */
+  killDistanceHistogram: number[];
+  /**
+   * プレイヤーの実変位を 8 方位セクタに量子化した分布の Shannon エントロピー、
+   * log2(8)=3 で正規化した値 ∈ [0,1]（M5, design.md §9.2 の材料）。
+   * 変位ゼロの tick は集計から除外。移動 tick が 0 なら 0。
+   * traceChecksum には含まれない。
+   */
+  movementEntropy: number;
 }

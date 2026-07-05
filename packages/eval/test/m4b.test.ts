@@ -371,6 +371,8 @@ describe('M4b - detectAdoptionDominance', () => {
       buildId,
       levelUpTimes: [],
       finalLevel: 1,
+      killDistanceHistogram: [0, 0, 0, 0, 0, 0, 0, 0],
+      movementEntropy: 0,
     };
   }
 

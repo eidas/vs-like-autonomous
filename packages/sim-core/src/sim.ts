@@ -185,6 +185,11 @@ export class Simulation {
   private _clearPowerSeries: number[] = [];
   private _damageDealtSeries: number[] = [];
 
+  // Behavior signature telemetry (M5)
+  private _killDistanceHistogram: number[] = [0, 0, 0, 0, 0, 0, 0, 0];
+  private _moveSectorCounts: number[] = [0, 0, 0, 0, 0, 0, 0, 0];
+  private _totalMoveTicks = 0;
+
   constructor(init: SimInit) {
     this.cfg = { ...DEFAULTS, ...(init.config ?? {}) };
     this.rng = new Rng(init.seed);
@@ -249,8 +254,20 @@ export class Simulation {
     const mlen = Math.sqrt(mx * mx + my * my);
     if (mlen > 1e-6) { mx /= mlen; my /= mlen; }
     const effectiveSpeed = this._effectiveMoveSpeed();
-    this._px += mx * effectiveSpeed * dt;
-    this._py += my * effectiveSpeed * dt;
+    const stepDx = mx * effectiveSpeed * dt;
+    const stepDy = my * effectiveSpeed * dt;
+    this._px += stepDx;
+    this._py += stepDy;
+
+    // Movement sector tracking (M5): real displacement, zero-displacement ticks excluded.
+    if (stepDx !== 0 || stepDy !== 0) {
+      const twoPi = Math.PI * 2;
+      const angle = Math.atan2(stepDy, stepDx);
+      const norm = ((angle % twoPi) + twoPi) % twoPi;
+      const sector = Math.min(7, Math.floor(norm / (twoPi / 8)));
+      this._moveSectorCounts[sector]!++;
+      this._totalMoveTicks++;
+    }
 
     // spawn enemies based on wave rules
     const elapsedSec = this._tick * dt;
@@ -359,6 +376,13 @@ export class Simulation {
             this._kills++;
             this._binKills++;
             enemyXpDrop.push({ x: this._ex[e]!, y: this._ey[e]!, value: this._eDef[e]!.xpValue });
+
+            // Kill distance histogram (M5): player↔enemy distance at kill time.
+            const kdx = this._ex[e]! - this._px;
+            const kdy = this._ey[e]! - this._py;
+            const killDist = Math.sqrt(kdx * kdx + kdy * kdy);
+            const killBin = Math.min(7, Math.floor((killDist / cfg.spawnRingRadius) * 8));
+            this._killDistanceHistogram[killBin]!++;
           }
           // pierce: decrement counter; remove bullet if 0
           this._bPierce[b]!--;
@@ -563,6 +587,20 @@ export class Simulation {
       clearPowerSeries.push(this._binKills);
       damageDealtSeries.push(this._binDamage);
     }
+
+    // Movement entropy (M5): Shannon entropy of the 8-sector displacement
+    // distribution, normalized by log2(8) = 3. 0 if no movement ticks.
+    let movementEntropy = 0;
+    if (this._totalMoveTicks > 0) {
+      let entropy = 0;
+      for (const count of this._moveSectorCounts) {
+        if (count === 0) continue;
+        const p = count / this._totalMoveTicks;
+        entropy -= p * Math.log2(p);
+      }
+      movementEntropy = entropy / 3;
+    }
+
     return {
       seed: this.initialSeed,
       endedReason: this._endedReason,
@@ -581,6 +619,8 @@ export class Simulation {
       buildId: this._buildId,
       levelUpTimes: this._levelUpTimes.slice(),
       finalLevel: this._level,
+      killDistanceHistogram: this._killDistanceHistogram.slice(),
+      movementEntropy,
     };
   }
 }

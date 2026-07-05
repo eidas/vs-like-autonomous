@@ -7,7 +7,8 @@
     "test": "pnpm -F @game/sim-core test",
     "dev": "pnpm -F @game/renderer dev",
     "gate": "sh gate.sh",
-    "score": "tsx scripts/score-cycle.ts"
+    "score": "tsx scripts/score-cycle.ts",
+    "m5-report": "tsx scripts/m5-report.ts"
   },
   "packageManager": "pnpm@10.33.0",
   "dependencies": {

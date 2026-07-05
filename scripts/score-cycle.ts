@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { DEFAULT_CONTENT } from '@game/content';
-import { IdleBot, GreedySurvivalBot } from '@game/bots';
+import { IdleBot, GreedySurvivalBot, BOT_VERSION } from '@game/bots';
 import { runBattery } from '@game/harness';
 import { scoreRubric, RUBRIC_VERSION } from '@game/eval';
 import type { RubricScore } from '@game/eval';
@@ -33,6 +33,8 @@ interface HistoryEntry {
   seedSetId: string;
   components: Record<string, number>;
   total: number;
+  /** ボット識別子（測定エポックの記録、M5-kickoff-prompt.md §5）。既存エントリには無い。 */
+  botVersion?: string;
 }
 
 function loadSeedSet(): number[] {
@@ -141,6 +143,7 @@ async function main(): Promise<void> {
     seedSetId: SEED_SET_ID,
     components: score.components as unknown as Record<string, number>,
     total: score.total,
+    botVersion: BOT_VERSION,
   };
 
   // 直前エントリと比較（退行チェック）
