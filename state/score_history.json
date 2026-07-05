@@ -26,5 +26,20 @@
       "headlessSpeed": 1
     },
     "total": 0.9571428571428572
+  },
+  {
+    "timestamp": "2026-07-05T10:55:57.472Z",
+    "commit": "fccf9c1aadcd033cc73803c3a3c247cc28df9f88",
+    "rubricVersion": 1,
+    "seedSetId": "m3-battery-v1",
+    "components": {
+      "tier1SurvivalInBand": 0.8571428571428572,
+      "tier0Baseline": 1,
+      "botGap": 1,
+      "crashFree": 1,
+      "headlessSpeed": 1
+    },
+    "total": 0.9571428571428572,
+    "botVersion": "tier1-potential-field-v2"
   }
 ]
