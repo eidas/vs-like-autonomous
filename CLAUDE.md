@@ -5,17 +5,18 @@
 
 ## 現在地（2026-07-11 時点）
 
-- **M0〜M6a 完了・敵対的検証済み**（HANDOFF.md §3 の表と §3.2〜§3.10 に検証記録）。
-  §14 M6 の受け入れ基準は M6a で両方向とも実 content で実証済み
-  （改悪 goblin.speed×3 → G2 違反 reject／改善 wave3.spawnIntervalTicks 12→6 → 2 バッチ accept＋
-  ホールドアウト合格。CRN 分散比 0.115）。
-- **次は M6b**：仮説生成・感度解析（design.md §10.6）・自律ループドライバ（§10.10）・**採用の永続化**。
-  初仕事の題材：accept 実証済みの wave3 interval 12→6 は**リポジトリの content にはまだ反映していない**
-  （M6a の accept は判定のみ）。M6b 申し送りは HANDOFF §3.10 末尾（ブロック gDiff の検出力不足、
-  score-guard の seedSetId 非対応）。
-- **実験の回し方**：`pnpm run balance -- --param <path> --to <n> --hypothesis "..." [--dry-run]`
-  → 判定と `state/experiment_log.json` 追記。ガードレール・δ_min・ブロック構成は
-  `packages/balance/src/constants.ts` に凍結。
+- **M0〜M6 完了・敵対的検証済み**（HANDOFF.md §3 の表と §3.2〜§3.11 に検証記録）。
+  M6b（仮説生成・感度解析・ループドライバ・採用の永続化）まで揃い、**自律バランス運転の機構は完成**。
+- **次の選択肢**：(a) 実ループの自律運転開始（`pnpm run balance-loop -- --cycles N`。non-dry は
+  balance-overrides.json と experiment_log.json に書き込む。開始判断はユーザーと相談 — HANDOFF §3.11
+  末尾の注意参照）／(b) M7（Tier2 kiter ＋ ボットアンサンブル）へ進む。
+- **実効 content の構造**：`BASE_CONTENT`（凍結・手書き）＋ `packages/content/src/balance-overrides.json`
+  （採用履歴、現在空）＝ `DEFAULT_CONTENT`。**手書き値は変更禁止、動かすのはオーバーライドだけ**。
+- **実験の回し方**：単発は `pnpm run balance -- --param <path> --to <n> --hypothesis "..." [--dry-run]`、
+  自律サイクルは `pnpm run balance-loop -- [--cycles N] [--dry-run]`（測定→仮説→感度→実験→永続化→
+  単調性ゲート）。凍結値は `packages/balance/src/constants.ts`。
+- **M6b の既知の弱点**（HANDOFF §3.11）：感度 20 シードの勾配ノイズで仮説と逆向きステップが出うる
+  （実験ゲートが守るがサイクル浪費）。wave3 interval 12→6（accept 実証済み）は**まだ未採用**。
 - 現行ルーブリックスコア **0.9571**（高水位マーク比較に強化済み。§3.6 の「退行の忘却」は解消）。
 - **G_diff は survival-v1 が正**（`difficultyFitSurvival`。Tier1 実測 0.809・逸脱は「楽すぎ」側のみ）。
   旧 share 版 `difficultyFit` は符号が逆に出る欠陥持ちで**バランス判定に使わない**（M5 互換のため残置）。
