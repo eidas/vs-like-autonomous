@@ -41,5 +41,20 @@
     },
     "total": 0.9571428571428572,
     "botVersion": "tier1-potential-field-v2"
+  },
+  {
+    "timestamp": "2026-07-11T01:07:38.832Z",
+    "commit": "5a97e47392bbbf523d4fb8a08926223b36fd1872",
+    "rubricVersion": 1,
+    "seedSetId": "m3-battery-v1",
+    "components": {
+      "tier1SurvivalInBand": 0.8571428571428572,
+      "tier0Baseline": 1,
+      "botGap": 1,
+      "crashFree": 1,
+      "headlessSpeed": 1
+    },
+    "total": 0.9571428571428572,
+    "botVersion": "tier1-potential-field-v2"
   }
 ]
