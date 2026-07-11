@@ -21,13 +21,32 @@ export {
   HOLDOUT_SEED_COUNT,
   HOLDOUT_MIN_SURVIVAL_DELTA_TICKS,
   HOLDOUT_MIN_GDIFF_DELTA,
+  HEALTH_BATCH_SIZE,
+  SENSITIVITY_SEED_SET_ID,
+  SENSITIVITY_H_REL_DEFAULT,
+  SENSITIVITY_GAMMA,
+  MAX_STEP_FRACTION,
+  SENSITIVITY_GRADIENT_EPS,
+  SENSITIVITY_DDIV_DEFICIT,
+  MONOTONICITY_DECLINE_THRESHOLD,
+  RUBRIC_SEED_SET_ID,
+  RUBRIC_MAX_DURATION_SEC,
 } from './constants.js';
 
 export { evaluateBlock } from './metrics.js';
 export type { BlockMetrics, BlockMatrixEntry } from './metrics.js';
 
-export { evaluateGuardrails, failingGuardrails } from './guardrails.js';
+export { evaluateGuardrails, failingGuardrails, toBuildPerformances } from './guardrails.js';
 export type { GuardrailReport, GuardrailCheck, GuardrailInput } from './guardrails.js';
+
+export { measureHealth, proposeHypotheses } from './hypotheses.js';
+export type { HealthReport, Hypothesis, HypothesisRule } from './hypotheses.js';
+
+export { estimateSensitivity, proposeStep } from './sensitivity.js';
+export type { EstimateSensitivityOpts, SensitivityResult, ProposeStepOpts } from './sensitivity.js';
+
+export { runCycle, loadEffectiveContent } from './driver.js';
+export type { CycleResult, RunCycleOpts } from './driver.js';
 
 export { ciStat, pairedComparison, decideExperiment } from './compare.js';
 export type { CiStat, PairedComparison, Decision } from './compare.js';

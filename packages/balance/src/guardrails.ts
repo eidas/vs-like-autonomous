@@ -43,8 +43,11 @@ export function failingGuardrails(report: GuardrailReport): string[] {
   return names;
 }
 
-/** 累積の buildId 毎テレメトリを束ねて BuildPerformance[] を組み立てる（T_min は MAX_TICKS 基準）。 */
-function toBuildPerformances(matrixEntries: BlockMatrixEntry[]): BuildPerformance[] {
+/**
+ * 累積の buildId 毎テレメトリを束ねて BuildPerformance[] を組み立てる（T_min は MAX_TICKS 基準）。
+ * hypotheses.ts（M6b）からも再利用するため export する（ロジック変更なし、可視性のみ変更）。
+ */
+export function toBuildPerformances(matrixEntries: BlockMatrixEntry[]): BuildPerformance[] {
   const byId = new Map<string, RunTelemetry[]>();
   for (const entry of matrixEntries) {
     const existing = byId.get(entry.buildId);

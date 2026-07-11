@@ -45,3 +45,41 @@ export const COOLDOWN_CYCLES = 5;
 export const HOLDOUT_SEED_COUNT = 50;
 export const HOLDOUT_MIN_SURVIVAL_DELTA_TICKS = -180;
 export const HOLDOUT_MIN_GDIFF_DELTA = -0.02;
+
+// ---------------------------------------------------------------------------
+// M6b: 仮説生成・感度解析・ループドライバ（M6b-kickoff-prompt.md §3、design.md §10.6・§10.7・§12）
+// ---------------------------------------------------------------------------
+
+/** ヘルス測定（proposeHypotheses の入力）に使うシード数 = m6-balance-v1 の先頭 N（凍結・§3.3）。 */
+export const HEALTH_BATCH_SIZE = 50;
+
+/** 感度プローブ用シード集合 ID（凍結・§3.2。m6-balance-v1・m6-holdout-v1 とは混ぜない）。 */
+export const SENSITIVITY_SEED_SET_ID = 'm6-sensitivity-v1';
+
+/** estimateSensitivity の既定相対摂動幅 ±h（初期値・凍結ではない・§3.2）。 */
+export const SENSITIVITY_H_REL_DEFAULT = 0.1;
+
+/** proposeStep の減衰係数 γ（凍結・design.md §12・§3.2）。 */
+export const SENSITIVITY_GAMMA = 0.5;
+
+/** proposeStep の 1 ステップあたり最大変化率（凍結・design.md §12・§3.2）。 */
+export const MAX_STEP_FRACTION = 0.15;
+
+/** proposeStep: 勾配がこれ未満なら「ステップ不能」として null を返す（凍結・§3.2）。 */
+export const SENSITIVITY_GRADIENT_EPS = 1e-9;
+
+/** proposeStep: gDiff 系仮説の既定 deficit = 1 − 現状 gDiff（§3.2）。dDiv 系仮説の既定 deficit（凍結・§3.2）。 */
+export const SENSITIVITY_DDIV_DEFICIT = 0.5;
+
+/**
+ * 単調性ゲート（design.md §10.7・M6b-kickoff-prompt.md §3.3）。
+ * scoreRubric の total が採用前比でこれを超えて下がったらオーバーライドを巻き戻す。
+ * score-cycle.ts の REGRESSION_THRESHOLD と同じ値（凍結）。
+ */
+export const MONOTONICITY_DECLINE_THRESHOLD = 0.01;
+
+/** 単調性ゲートで scoreRubric に使うシード集合（score-cycle.ts と同一・凍結）。 */
+export const RUBRIC_SEED_SET_ID = 'm3-battery-v1';
+
+/** 単調性ゲート・スコア採点の maxDurationSec（score-cycle.ts と同一・凍結）。 */
+export const RUBRIC_MAX_DURATION_SEC = 60;

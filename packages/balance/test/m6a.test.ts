@@ -8,7 +8,7 @@
 
 import { describe, it, expect } from 'vitest';
 import type { SimContent } from '@game/sim-core';
-import { DEFAULT_CONTENT } from '@game/content';
+import { BASE_CONTENT } from '@game/content';
 import { IdleBot } from '@game/bots';
 import { runBattery } from '@game/harness';
 import {
@@ -33,9 +33,9 @@ describe('M6a E2E - 改悪 -> 破棄（実 content）', () => {
     'enemyDefs.goblin.speed 1.6 -> 4.8（M4b で実証済みの破滅シナリオ）-> reject。' +
       '同一入力を 2 回実行しても timestamp を除きビット一致する（決定論）',
     () => {
-      const candidate = applyParamChange(DEFAULT_CONTENT, 'enemyDefs.goblin.speed', 4.8);
+      const candidate = applyParamChange(BASE_CONTENT, 'enemyDefs.goblin.speed', 4.8);
       const opts = {
-        baseline: DEFAULT_CONTENT,
+        baseline: BASE_CONTENT,
         candidate,
         paramChanges: [{ path: 'enemyDefs.goblin.speed', from: 1.6, to: 4.8 }],
         hypothesis: 'catastrophic speed increase should be rejected (M4b precedent)',
@@ -77,9 +77,9 @@ describe('M6a E2E - 改善(仮説) -> 実測（xpValue、逸脱の記録）', ()
     'enemyDefs.goblin.xpValue ×4（2->8）: dDiv はわずかに改善するが ciLow が δ_min=0.05 に届かず reject。' +
       'gDiff はむしろ悪化する（over-leveling が「楽すぎ」側をさらに悪化させるため）',
     () => {
-      const candidate = applyParamChange(DEFAULT_CONTENT, 'enemyDefs.goblin.xpValue', 8);
+      const candidate = applyParamChange(BASE_CONTENT, 'enemyDefs.goblin.xpValue', 8);
       const record = runExperiment({
-        baseline: DEFAULT_CONTENT,
+        baseline: BASE_CONTENT,
         candidate,
         paramChanges: [{ path: 'enemyDefs.goblin.xpValue', from: 2, to: 8 }],
         hypothesis: 'XP economy x4: hypothesized to diversify forced-build behavior and improve gDiff',
@@ -152,9 +152,9 @@ describe('M6a E2E - CRN の分散縮小', () => {
       expect(seedsA.length).toBe(50);
       expect(seedsB.length).toBe(50);
 
-      const candidateContent = applyParamChange(DEFAULT_CONTENT, 'enemyDefs.goblin.speed', 1.6 * 1.2);
+      const candidateContent = applyParamChange(BASE_CONTENT, 'enemyDefs.goblin.speed', 1.6 * 1.2);
 
-      const baselineA = tier0SurvivalTicksFor(DEFAULT_CONTENT, seedsA);
+      const baselineA = tier0SurvivalTicksFor(BASE_CONTENT, seedsA);
       const candidateA = tier0SurvivalTicksFor(candidateContent, seedsA); // ペア（CRN、同一シード）
       const candidateB = tier0SurvivalTicksFor(candidateContent, seedsB); // 独立シード
 
@@ -198,9 +198,9 @@ describe('M6a 検証者追加 - E2E 改善 -> 採用（実 content、§14 M6 後
     'waveRules.wave3.spawnIntervalTicks 12 -> 6（中盤以降の湧き圧力 x2）: ' +
       'gDiff 優越（ciLow >= 0.02）+ dDiv 非劣性 + ガードレール合格 + ホールドアウト合格 -> accept',
     () => {
-      const candidate = applyParamChange(DEFAULT_CONTENT, 'waveRules.wave3.spawnIntervalTicks', 6);
+      const candidate = applyParamChange(BASE_CONTENT, 'waveRules.wave3.spawnIntervalTicks', 6);
       const record = runExperiment({
-        baseline: DEFAULT_CONTENT,
+        baseline: BASE_CONTENT,
         candidate,
         paramChanges: [{ path: 'waveRules.wave3.spawnIntervalTicks', from: 12, to: 6 }],
         hypothesis:
@@ -253,8 +253,8 @@ describe('M6a 検証者追加 - CRN ペアシードの牙（自己実験のビ�
       '全ブロック差分 0 -> no-promise reject（ペアリング破壊で赤になる）',
     () => {
       const record = runExperiment({
-        baseline: DEFAULT_CONTENT,
-        candidate: DEFAULT_CONTENT,
+        baseline: BASE_CONTENT,
+        candidate: BASE_CONTENT,
         paramChanges: [],
         hypothesis: 'CRN pairing self-check (verifier fang)',
         seedSetId: 'm6-holdout-v1',
@@ -279,8 +279,8 @@ describe('M6a 検証者追加 - CRN ペアシードの牙（自己実験のビ�
 describe('M6a smoke - evaluateBlock/evaluateGuardrails 統合（実 content）', () => {
   it('baseline vs baseline（自己比較）は全ガードレール合格', () => {
     const seeds = [1001, 1002, 1003, 1004, 1005];
-    const baselineBlock = evaluateBlock(DEFAULT_CONTENT, seeds, MAX_DURATION_SEC);
-    const candidateBlock = evaluateBlock(DEFAULT_CONTENT, seeds, MAX_DURATION_SEC);
+    const baselineBlock = evaluateBlock(BASE_CONTENT, seeds, MAX_DURATION_SEC);
+    const candidateBlock = evaluateBlock(BASE_CONTENT, seeds, MAX_DURATION_SEC);
 
     const guardrails = evaluateGuardrails({
       candidateCrashes: candidateBlock.crashes,
@@ -309,7 +309,7 @@ describe('M6a smoke - evaluateBlock/evaluateGuardrails 統合（実 content）',
 
 describe('M6a - evaluateHoldout（実 content、m6-holdout-v1）', () => {
   it('自己比較（baseline===candidate）はホールドアウトに合格する（survivalDeltaMean=0, gDiff 差分=0）', () => {
-    const result = evaluateHoldout(DEFAULT_CONTENT, DEFAULT_CONTENT, 'm6-holdout-v1');
+    const result = evaluateHoldout(BASE_CONTENT, BASE_CONTENT, 'm6-holdout-v1');
     expect(result.seedSetId).toBe('m6-holdout-v1');
     expect(result.survivalDeltaMean).toBe(0);
     expect(result.gDiffCandidate).toBe(result.gDiffBaseline);
@@ -318,8 +318,8 @@ describe('M6a - evaluateHoldout（実 content、m6-holdout-v1）', () => {
   }, 60_000);
 
   it('破滅的候補（goblin.speed 4.8）はホールドアウトで不合格になる（reason に holdout-fail）', () => {
-    const candidate = applyParamChange(DEFAULT_CONTENT, 'enemyDefs.goblin.speed', 4.8);
-    const result = evaluateHoldout(DEFAULT_CONTENT, candidate, 'm6-holdout-v1');
+    const candidate = applyParamChange(BASE_CONTENT, 'enemyDefs.goblin.speed', 4.8);
+    const result = evaluateHoldout(BASE_CONTENT, candidate, 'm6-holdout-v1');
     expect(result.passed).toBe(false);
     expect(result.reason).toContain('holdout-fail');
     expect(result.survivalDeltaMean).toBeLessThan(HOLDOUT_MIN_SURVIVAL_DELTA_TICKS);

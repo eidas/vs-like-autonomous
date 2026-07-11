@@ -8,7 +8,7 @@
 
 import { describe, it, expect } from 'vitest';
 import type { RunTelemetry } from '@game/sim-core';
-import { DEFAULT_CONTENT } from '@game/content';
+import { BASE_CONTENT } from '@game/content';
 import { GreedySurvivalBot, GreedyDpsPolicy } from '@game/bots';
 import { runBattery } from '@game/harness';
 import {
@@ -101,13 +101,13 @@ describe('difficultyFitSurvival - synthetic endpoints (M6a-kickoff-prompt.md §4
   });
 });
 
-describe('difficultyFitSurvival - DEFAULT_CONTENT Tier1 実測（HANDOFF §3.9 の誤読解消）', () => {
-  it('現行 DEFAULT_CONTENT の Tier1 自由選択は「楽すぎ側」の逸脱のみを報告する（under 寄与は 0）', () => {
+describe('difficultyFitSurvival - BASE_CONTENT Tier1 実測（HANDOFF §3.9 の誤読解消。M6b-kickoff-prompt.md §2: 実 content 測定テストは DEFAULT_CONTENT ではなく BASE_CONTENT に固定する）', () => {
+  it('現行 BASE_CONTENT の Tier1 自由選択は「楽すぎ側」の逸脱のみを報告する（under 寄与は 0）', () => {
     const seeds = Array.from({ length: 50 }, (_, i) => i + 1);
     const result = runBattery({
       seeds,
       botFactory: () => new GreedySurvivalBot(),
-      content: DEFAULT_CONTENT,
+      content: BASE_CONTENT,
       config: { maxDurationSec: 60 },
       upgradePolicy: new GreedyDpsPolicy(),
     });
