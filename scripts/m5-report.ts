@@ -23,7 +23,14 @@ import { DEFAULT_CONTENT } from '@game/content';
 import { IdleBot, GreedySurvivalBot, GreedyDpsPolicy } from '@game/bots';
 import type { Bot, UpgradePolicy } from '@game/bots';
 import { runBuildMatrix, runBattery } from '@game/harness';
-import { computeSignature, diversityScore, difficultyFit, median } from '@game/eval';
+import {
+  computeSignature,
+  diversityScore,
+  difficultyFit,
+  difficultyFitSurvival,
+  GDIFF_M_VERSION,
+  median,
+} from '@game/eval';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -107,6 +114,8 @@ function difficultySection(
     upgradePolicy,
   });
   const fit = difficultyFit(result.telemetries, BIN_SEC);
+  // M6a-kickoff-prompt.md §1: 生存曲線ベースの G_diff を additive に追加（既存フィールドは残す）。
+  const fitSurvival = difficultyFitSurvival(result.telemetries, BIN_SEC, MAX_DURATION_SEC);
 
   return {
     tier: tierLabel,
@@ -114,6 +123,10 @@ function difficultySection(
     maxDurationSec: MAX_DURATION_SEC,
     binSec: BIN_SEC,
     ...fit,
+    gDiffSurvival: {
+      mVersion: GDIFF_M_VERSION,
+      ...fitSurvival,
+    },
   };
 }
 

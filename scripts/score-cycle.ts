@@ -16,7 +16,7 @@ import { fileURLToPath } from 'url';
 import { DEFAULT_CONTENT } from '@game/content';
 import { IdleBot, GreedySurvivalBot, BOT_VERSION } from '@game/bots';
 import { runBattery } from '@game/harness';
-import { scoreRubric, RUBRIC_VERSION } from '@game/eval';
+import { scoreRubric, RUBRIC_VERSION, highWaterRegression } from '@game/eval';
 import type { RubricScore } from '@game/eval';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -68,21 +68,6 @@ function getCommitHash(): string {
   } catch {
     return 'unknown';
   }
-}
-
-function findPreviousEntry(
-  history: HistoryEntry[],
-  rubricVersion: number,
-  seedSetId: string,
-): HistoryEntry | undefined {
-  // 直前エントリ（同一 rubricVersion + seedSetId）を後ろから探す
-  for (let i = history.length - 1; i >= 0; i--) {
-    const e = history[i]!;
-    if (e.rubricVersion === rubricVersion && e.seedSetId === seedSetId) {
-      return e;
-    }
-  }
-  return undefined;
 }
 
 async function main(): Promise<void> {
@@ -146,20 +131,27 @@ async function main(): Promise<void> {
     botVersion: BOT_VERSION,
   };
 
-  // 直前エントリと比較（退行チェック）
-  const prev = findPreviousEntry(history, RUBRIC_VERSION, SEED_SET_ID);
-  const decline = prev !== undefined ? prev.total - score.total : 0;
+  // 高水位マーク（同一 botVersion・同一 rubricVersion の最高 total）と比較（退行チェック）。
+  // 「直前エントリとの比較」だと退行値を履歴に積んだ後の再実行で退行を忘却する
+  // （HANDOFF §3.6）。高水位はその名の通り単調非減少で、忘却しない。
+  const { isRegression, highWater, decline } = highWaterRegression(
+    history,
+    newEntry,
+    REGRESSION_THRESHOLD,
+  );
 
   history.push(newEntry);
   saveHistory(history);
 
-  if (prev !== undefined) {
-    console.log(`[score-cycle] 前回 total=${prev.total.toFixed(4)} 今回 total=${score.total.toFixed(4)} 差分=${(-decline).toFixed(4)}`);
+  if (highWater !== undefined) {
+    console.log(
+      `[score-cycle] 高水位 total=${highWater.toFixed(4)} 今回 total=${score.total.toFixed(4)} 差分=${(-(decline ?? 0)).toFixed(4)}`,
+    );
   }
 
-  if (decline > REGRESSION_THRESHOLD) {
+  if (isRegression) {
     process.stderr.write(
-      `[score-cycle] ❌ スコア退行検出: ${prev!.total.toFixed(4)} → ${score.total.toFixed(4)} (低下 ${decline.toFixed(4)} > ${REGRESSION_THRESHOLD})\n`,
+      `[score-cycle] ❌ スコア退行検出（高水位比較）: 高水位 ${highWater!.toFixed(4)} → ${score.total.toFixed(4)} (低下 ${decline!.toFixed(4)} > ${REGRESSION_THRESHOLD})\n`,
     );
 
     if (rollback) {
@@ -174,7 +166,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  console.log('[score-cycle] ✅ 退行なし。完了');
+  console.log('[score-cycle] ✅ 退行なし（高水位比較）。完了');
   process.exit(0);
 }
 

@@ -38,4 +38,10 @@ pnpm -F @game/eval test
 echo "=== [gate] score-cycle smoke (--dry-run) ==="
 pnpm run score -- --dry-run
 
+echo "=== [gate] typecheck balance ==="
+pnpm -F @game/balance typecheck
+
+echo "=== [gate] balance tests ==="
+pnpm -F @game/balance test
+
 echo "=== [gate] ALL PASSED ==="

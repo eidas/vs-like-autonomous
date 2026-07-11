@@ -37,6 +37,8 @@ export type {
 } from './diversity.js';
 export {
   difficultyFit,
+  difficultyFitSurvival,
+  GDIFF_M_VERSION,
   CORRIDOR_HALF_WIDTH,
   BETA_BAND,
   BETA_CLIFF,
@@ -45,3 +47,5 @@ export {
   A_UNDER,
 } from './difficulty.js';
 export type { BossWindow, DifficultyFitOptions, DifficultyFitResult } from './difficulty.js';
+export { highWaterRegression } from './score-guard.js';
+export type { ScoreHistoryEntry, HighWaterRegressionResult } from './score-guard.js';

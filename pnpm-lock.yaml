@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@game/balance':
+        specifier: workspace:*
+        version: link:packages/balance
       '@game/bots':
         specifier: workspace:*
         version: link:packages/bots
@@ -30,6 +33,34 @@ importers:
       tsx:
         specifier: ^4.16.0
         version: 4.23.0
+
+  packages/balance:
+    dependencies:
+      '@game/bots':
+        specifier: workspace:*
+        version: link:../bots
+      '@game/content':
+        specifier: workspace:*
+        version: link:../content
+      '@game/eval':
+        specifier: workspace:*
+        version: link:../eval
+      '@game/harness':
+        specifier: workspace:*
+        version: link:../harness
+      '@game/sim-core':
+        specifier: workspace:*
+        version: link:../sim-core
+    devDependencies:
+      '@types/node':
+        specifier: ^20.0.0
+        version: 20.19.43
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+      vitest:
+        specifier: ^1.6.0
+        version: 1.6.1(@types/node@20.19.43)
 
   packages/bots:
     dependencies:

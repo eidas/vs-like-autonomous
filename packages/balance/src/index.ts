@@ -1,0 +1,42 @@
+export {
+  MAX_DURATION_SEC,
+  DT_SEC,
+  MAX_TICKS,
+  BIN_SEC,
+  BLOCK_SIZE,
+  BLOCKS_PER_BATCH,
+  MAX_BATCHES,
+  Z95,
+  DELTA_MIN_DDIV,
+  DELTA_MIN_GDIFF,
+  EPS_DDIV,
+  EPS_GDIFF,
+  GUARDRAIL_TIER1_SURVIVAL_MIN_TICKS,
+  GUARDRAIL_TIER1_SURVIVAL_MAX_TICKS,
+  GUARDRAIL_TIER0_SURVIVAL_MIN_TICKS,
+  GUARDRAIL_TIER0_SURVIVAL_MAX_TICKS,
+  GUARDRAIL_ADOPTION_SHARE_TOLERANCE,
+  GUARDRAIL_DOMINANCE_Z_TOLERANCE,
+  COOLDOWN_CYCLES,
+  HOLDOUT_SEED_COUNT,
+  HOLDOUT_MIN_SURVIVAL_DELTA_TICKS,
+  HOLDOUT_MIN_GDIFF_DELTA,
+} from './constants.js';
+
+export { evaluateBlock } from './metrics.js';
+export type { BlockMetrics, BlockMatrixEntry } from './metrics.js';
+
+export { evaluateGuardrails, failingGuardrails } from './guardrails.js';
+export type { GuardrailReport, GuardrailCheck, GuardrailInput } from './guardrails.js';
+
+export { ciStat, pairedComparison, decideExperiment } from './compare.js';
+export type { CiStat, PairedComparison, Decision } from './compare.js';
+
+export { applyParamChange, getParamValue, cooldownViolation } from './params.js';
+
+export { loadSeedSet, chunkSeeds } from './seed-sets.js';
+
+export { runExperiment, evaluateHoldout } from './experiment.js';
+export type { RunExperimentOpts } from './experiment.js';
+
+export type { ExperimentRecord, ParamChange, HoldoutResult } from './types.js';

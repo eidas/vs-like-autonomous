@@ -8,10 +8,12 @@
     "dev": "pnpm -F @game/renderer dev",
     "gate": "sh gate.sh",
     "score": "tsx scripts/score-cycle.ts",
-    "m5-report": "tsx scripts/m5-report.ts"
+    "m5-report": "tsx scripts/m5-report.ts",
+    "balance": "tsx scripts/balance-cycle.ts"
   },
   "packageManager": "pnpm@10.33.0",
   "dependencies": {
+    "@game/balance": "workspace:*",
     "@game/bots": "workspace:*",
     "@game/content": "workspace:*",
     "@game/eval": "workspace:*",
