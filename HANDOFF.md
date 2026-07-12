@@ -104,6 +104,7 @@
 | **M5** | 多様性スコア ＋ 難易度適合 | **完了・敵対的検証済み（2026-07-05、詳細 §3.9）** |
 | **M6a** | 自動バランス実験機構（CRN・採用/破棄・逐次検定・実験ログ・高水位マーク） | **完了・敵対的検証済み（2026-07-11、詳細 §3.10）。§14 M6 の受け入れ基準は両方向とも実 content で実証済み** |
 | **M6b** | 仮説生成・感度解析（§10.6）・自律ループドライバ（§10.10）・採用の永続化 | **完了・敵対的検証済み（2026-07-11、詳細 §3.11）。M6 全体完了 — 自律運転の機構が揃った** |
+| **M7** | Tier 2 kiter ＋ ボットアンサンブルのガード（§10.8） | **完了・敵対的検証済み（2026-07-12、詳細 §3.12）** |
 | M7 | Tier 2 kiter ＋ ボットアンサンブルのガード | 未着手 |
 | M8 | コンテンツ生成 ＋ 検証ゲート | 未着手 |
 | M9 | 主観レビュー（スクショ ＋ プレイ AI のビジョンパス） | 未着手 |
@@ -410,6 +411,43 @@ T_min=0.5×max・q=50%、すべて §12 凍結値）＋ `detectAdoptionDominance
 - **wave3 interval 12→6（M6a で accept 実証済み）はまだ balance-overrides.json に入っていない**。
   実ループ（`pnpm run balance-loop`、non-dry）を回せば R1 経由で再発見されうるが、感度ノイズと
   クールダウンの影響で経路は保証されない。自律運転の開始判断はユーザーと相談。
+
+### 3.12 M7 の内容と敵対的検証の結果（2026-07-12 実施・合格）
+
+**実装内容**（Sonnet 実装。ストールで中断した残作業 2 点は検証者が完成。コミット `eb0022a`）：
+- **Tier 2 `KiterBot`**（§8.1）：軌道運動（接線＋半径補正＋近接緊急斥力）＋安全時ジェム引力。
+  決定論的・純関数・反時計回り固定。強圧 content（敵速度×1.5・120 CRN シード）で
+  **kiter 3577.8 > greedy 3345.3 平均 ticks** を実測アサート。×2.5 では kiter も崩れる
+  （＝測定系の健全性確認）。テストは手計算可能な配置で接線方向・回転向き・半径補正を検証し、
+  天井張り付き退化を防ぐ牙（両ボットとも一部シードで実際に死ぬこと）つき。
+- **アンサンブルガード**（§10.8）：`evaluateEnsemble`（KiterBot＋GreedyDpsPolicy、`m7-ensemble-v1`
+  seeds 4001..4050、非劣性 -180 ticks／-0.02 gDiff 凍結）を runExperiment の**第三関門**
+  （逐次検定 accept → holdout → ensemble）に追加。不合格は decision='reject'・reason 先頭
+  `'ensemble-hold: '`。`ExperimentRecord.ensemble` 追加。**実験ログの botVersion のみ**
+  `'tier1-potential-field-v2+tier2-kiter-v1'` に更新（score_history 用 `BOT_VERSION` は不変
+  ＝ルーブリックの測定エポックは切らない。実装エージェント自身がこの区別を正しく設計した）。
+
+**検証者が完成させた残作業（エージェントのストールによる編集途中、機能ではなく中断が原因）**：
+experiment.ts の `botVersion: BOT_VERSION`（import 削除済みで ReferenceError → runExperiment を
+呼ぶ 8 テストが赤）→ `EXPERIMENT_BOT_VERSION` に修正。m7.test.ts の陳腐化した旧 botVersion
+アサーション修正＋index.ts の export 追加。
+
+**敵対的検証の実測記録**：
+- **§14 M7 受け入れ基準達成**：stub 注入で「逐次検定 accept＋holdout 合格の後に ensemble-hold で
+  reject」を機構レベルで実証（decision・reason 先頭・ensemble.passed を具体的にアサート）。
+- **破壊注入 2 系統とも検出**（M6a の教訓「判定と評価を別々に破壊」を消化）：
+  evaluateEnsemble 本体 pass=true 固定 → 破滅的候補テスト赤／runExperiment 配線で passed 無視 →
+  stub 機構テスト赤。
+- **wave3 実験の実測（本物の evaluateEnsemble）**：decision=**accept のまま**。ensemble 合格
+  （tier2SurvivalDeltaMean=-84.5 > -180、tier2 gDiff 0.502→0.767 と**改善**）。
+  ＝M6a で accept 実証済みの wave3 強化は **Tier2 の上手いプレイでも非劣性**と実証された。
+- 既存テスト変更はスキーマ追従（fake record への `ensemble: null` 追加）のみ。gate 14 段・
+  全 225 テスト緑。ルーブリックスコアは不変（0.9571。Tier0/1 のままなのでエポック不変）。
+
+**申し送り**：
+- 確率的ポリシーのアンサンブル（§10.8 の残り）と per-tier 回廊は未実装（M8 以降）。
+- driver（runCycle）は runExperiment 内部の ensemble に自動追従する（変更不要を確認済み）。
+  自律ループの 1 実験あたりのコストはアンサンブル分（Tier2×50 シード×2）増える。
 
 ---
 

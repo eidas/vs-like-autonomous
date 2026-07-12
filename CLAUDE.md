@@ -3,13 +3,15 @@
 > 不変条件・アーキテクチャルールは `.claude/CLAUDE.md`、完全仕様は `design.md`、
 > 詳細な時点情報（検証記録・既知問題）は `HANDOFF.md`。本ファイルは「今どう回しているか」の要約。
 
-## 現在地（2026-07-11 時点）
+## 現在地（2026-07-12 時点）
 
-- **M0〜M6 完了・敵対的検証済み**（HANDOFF.md §3 の表と §3.2〜§3.11 に検証記録）。
-  M6b（仮説生成・感度解析・ループドライバ・採用の永続化）まで揃い、**自律バランス運転の機構は完成**。
+- **M0〜M7 完了・敵対的検証済み**（HANDOFF.md §3 の表と §3.2〜§3.12 に検証記録）。
+  Tier2 KiterBot とアンサンブルガード（accept → holdout → **ensemble** の三関門）が入り、
+  「上手いプレイがバランスを破壊しないか」を実験ごとに自動チェックする体制になった。
 - **次の選択肢**：(a) 実ループの自律運転開始（`pnpm run balance-loop -- --cycles N`。non-dry は
-  balance-overrides.json と experiment_log.json に書き込む。開始判断はユーザーと相談 — HANDOFF §3.11
-  末尾の注意参照）／(b) M7（Tier2 kiter ＋ ボットアンサンブル）へ進む。
+  balance-overrides.json と experiment_log.json に書き込む。開始判断はユーザーと相談）／
+  (b) M8（コンテンツ生成 ＋ 検証ゲート、design.md §11）へ進む。design.md は「M6 到達後、
+  M8 と自動バランスを回し続けることで 24 時間以上の自律運転に入る」設計。
 - **実効 content の構造**：`BASE_CONTENT`（凍結・手書き）＋ `packages/content/src/balance-overrides.json`
   （採用履歴、現在空）＝ `DEFAULT_CONTENT`。**手書き値は変更禁止、動かすのはオーバーライドだけ**。
 - **実験の回し方**：単発は `pnpm run balance -- --param <path> --to <n> --hypothesis "..." [--dry-run]`、
