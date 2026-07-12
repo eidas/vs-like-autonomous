@@ -173,6 +173,7 @@ function fakeAcceptedRecord(path: string): ExperimentRecord {
     reason: 'fake',
     batchesUsed: 1,
     holdout: null,
+    ensemble: null,
     botVersion: 'fake',
     gdiffVersion: 'fake',
   };
@@ -471,6 +472,7 @@ function acceptStub(): ExperimentRecord {
     reason: 'stub-accept-reason',
     batchesUsed: 1,
     holdout: { seedSetId: 'm6-holdout-v1', passed: true, survivalDeltaMean: 0, gDiffBaseline: 0.5, gDiffCandidate: 0.6, reason: 'holdout-pass' },
+    ensemble: { seedSetId: 'm7-ensemble-v1', passed: true, tier2SurvivalDeltaMean: 0, tier2GDiffBaseline: 0.5, tier2GDiffCandidate: 0.6, reason: 'ensemble-pass' },
     botVersion: 'stub',
     gdiffVersion: 'stub',
   };

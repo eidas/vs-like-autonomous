@@ -21,6 +21,10 @@ export {
   HOLDOUT_SEED_COUNT,
   HOLDOUT_MIN_SURVIVAL_DELTA_TICKS,
   HOLDOUT_MIN_GDIFF_DELTA,
+  ENSEMBLE_SEED_SET_ID,
+  ENSEMBLE_MIN_SURVIVAL_DELTA_TICKS,
+  ENSEMBLE_MIN_GDIFF_DELTA,
+  EXPERIMENT_BOT_VERSION,
   HEALTH_BATCH_SIZE,
   SENSITIVITY_SEED_SET_ID,
   SENSITIVITY_H_REL_DEFAULT,
@@ -55,7 +59,7 @@ export { applyParamChange, getParamValue, cooldownViolation } from './params.js'
 
 export { loadSeedSet, chunkSeeds } from './seed-sets.js';
 
-export { runExperiment, evaluateHoldout } from './experiment.js';
+export { runExperiment, evaluateHoldout, evaluateEnsemble } from './experiment.js';
 export type { RunExperimentOpts } from './experiment.js';
 
-export type { ExperimentRecord, ParamChange, HoldoutResult } from './types.js';
+export type { ExperimentRecord, ParamChange, HoldoutResult, EnsembleResult } from './types.js';

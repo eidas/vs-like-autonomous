@@ -21,6 +21,7 @@ function fakeRecord(overrides: Partial<ExperimentRecord> = {}): ExperimentRecord
     reason: 'r',
     batchesUsed: 1,
     holdout: null,
+    ensemble: null,
     botVersion: 'test',
     gdiffVersion: 'survival-v1',
     ...overrides,
